@@ -63,9 +63,27 @@ function ArcMetric({
   )
 }
 
+const MODE_ICONS = {
+  cards: 'M8 6h11v13H8zM5 9v11h11',
+  exam: 'M7 3.5h10v17H7zM9.5 8h5M9.5 12h5M9.5 16h3',
+  guide: 'M6 4h8.5L18 7.5V20H6zM9 11h6M9 15h6',
+  drills: 'M12 3.5 14.2 8l4.8.6-3.5 3.3.9 4.8L12 14.6 7.6 16.7l.9-4.8L5 8.6 9.8 8z',
+  readiness: 'M4 19V5M4 19h16M8 15l3-4 3 2 4-6',
+  create: 'M12 5v14M5 12h14',
+} as const
+
+function ModeIcon({ name }: { name: keyof typeof MODE_ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={MODE_ICONS[name]} />
+    </svg>
+  )
+}
+
 export function Dashboard() {
   const app = useApp()
   const [params, setParams] = useSearchParams()
+  const [confirmReset, setConfirmReset] = useState(false)
   const [localHour, setLocalHour] = useState(() => new Date().getHours())
   const checkout = params.get('checkout')
   useEffect(() => {
@@ -241,12 +259,12 @@ export function Dashboard() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <Link to="/review" className="dashboard-mode"><span>◫</span><strong>{t(app.locale, 'navFlashcards')}</strong></Link>
-              <Link to="/exam" className="dashboard-mode"><span>◎</span><strong>{t(app.locale, 'navExam')}</strong></Link>
-              <Link to="/guide" className="dashboard-mode"><span>▤</span><strong>{t(app.locale, 'navGuide')}</strong></Link>
-              <Link to="/drills" className="dashboard-mode"><span>↟</span><strong>{t(app.locale, 'navDrills')}</strong></Link>
-              <Link to="/readiness" className="dashboard-mode"><span>⌁</span><strong>{t(app.locale, 'navReadiness')}</strong></Link>
-              <Link to="/create" className="dashboard-mode"><span>✎</span><strong>{t(app.locale, 'buildOwn')}</strong></Link>
+              <Link to="/review" className="dashboard-mode"><ModeIcon name="cards" /><strong>{t(app.locale, 'navFlashcards')}</strong></Link>
+              <Link to="/exam" className="dashboard-mode"><ModeIcon name="exam" /><strong>{t(app.locale, 'navExam')}</strong></Link>
+              <Link to="/guide" className="dashboard-mode"><ModeIcon name="guide" /><strong>{t(app.locale, 'navGuide')}</strong></Link>
+              <Link to="/drills" className="dashboard-mode"><ModeIcon name="drills" /><strong>{t(app.locale, 'navDrills')}</strong></Link>
+              <Link to="/readiness" className="dashboard-mode"><ModeIcon name="readiness" /><strong>{t(app.locale, 'navReadiness')}</strong></Link>
+              <Link to="/create" className="dashboard-mode"><ModeIcon name="create" /><strong>{t(app.locale, 'buildOwn')}</strong></Link>
             </div>
           </section>
 
@@ -274,6 +292,21 @@ export function Dashboard() {
                   <DeckCard key={deck.id} deck={deck} today={today} />
                 ))}
               </div>
+            )}
+            {confirmReset ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span>{t(app.locale, 'resetProgressBody')}</span>
+                <button type="button" className="font-semibold text-ember" onClick={() => void app.resetProgress().then(() => setConfirmReset(false))}>
+                  {t(app.locale, 'resetProgressConfirm')}
+                </button>
+                <button type="button" className="font-semibold" onClick={() => setConfirmReset(false)}>
+                  {t(app.locale, 'cancel')}
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="mt-4 font-semibold text-ink underline decoration-line underline-offset-4" onClick={() => setConfirmReset(true)}>
+                {t(app.locale, 'resetProgress')}
+              </button>
             )}
         </section>
       </div>

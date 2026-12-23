@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { t, type MessageKey } from '../i18n'
 import { addDays, todayISO, visibleStreak } from '../lib/dates'
@@ -9,8 +9,11 @@ import { UpgradeModal } from './UpgradeModal'
 import { FlameIcon, Logo } from './ui'
 
 type ItemId = 'create' | 'sets' | 'exam' | 'guide' | 'drills' | 'cards' | 'readiness' | 'test'
+type IconName = ItemId | 'home' | 'profile' | 'menu' | 'close'
 
-const ICONS: Record<ItemId | 'menu' | 'close', string> = {
+const ICONS: Record<IconName, string> = {
+  home: 'M3.5 10.5 12 4l8.5 6.5M5.5 9.5V20h13V9.5M9.5 20v-6h5v6',
+  profile: 'M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   create: 'M12 5v14M5 12h14',
   sets: 'M4 7h16M4 12h16M4 17h10',
   exam: 'M7 3.5h10v17H7zM9.5 8h5M9.5 12h5M9.5 16h3',
@@ -23,9 +26,9 @@ const ICONS: Record<ItemId | 'menu' | 'close', string> = {
   close: 'M6 6l12 12M18 6 6 18',
 }
 
-function Icon({ name }: { name: ItemId | 'menu' | 'close' }) {
+function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className={cx(className, 'shrink-0')} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={ICONS[name]} />
     </svg>
   )
@@ -61,7 +64,6 @@ export function Layout() {
   const closeRef = useRef<HTMLButtonElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(true)
-  const [confirmReset, setConfirmReset] = useState(false)
   const resetOpened = useRef(false)
   const today = todayISO()
   const streak = visibleStreak(app.progress, today)
@@ -95,6 +97,15 @@ export function Layout() {
 
   useEffect(() => {
     setMenuOpen(false)
+  }, [location.pathname, location.hash])
+
+  useLayoutEffect(() => {
+    const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
+    if (target) {
+      target.scrollIntoView()
+    } else {
+      window.scrollTo(0, 0)
+    }
   }, [location.pathname, location.hash])
 
   useEffect(() => {
@@ -242,29 +253,29 @@ export function Layout() {
 
         <nav className="mobile-bottom-nav lg:hidden" aria-label={t(app.locale, 'navLabel')}>
           <NavLink to="/" end className="mobile-bottom-item">
-            <span className="mobile-bottom-icon" aria-hidden="true">⌂</span>
+            <Icon name="home" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navHome')}</span>
           </NavLink>
           <NavLink to="/create" className="mobile-bottom-item">
-            <span className="mobile-bottom-icon" aria-hidden="true">＋</span>
+            <Icon name="create" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navCreate')}</span>
           </NavLink>
           <NavLink to="/review" className="mobile-bottom-item">
-            <span className="mobile-bottom-icon" aria-hidden="true">◫</span>
+            <Icon name="cards" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navFlashcards')}</span>
           </NavLink>
           <NavLink to="/exam" className="mobile-bottom-item">
-            <span className="mobile-bottom-icon" aria-hidden="true">◎</span>
+            <Icon name="exam" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navExam')}</span>
           </NavLink>
           {app.session.mode === 'account' ? (
             <NavLink to="/profile" className="mobile-bottom-item">
-              <span className="mobile-bottom-icon" aria-hidden="true">●</span>
+              <Icon name="profile" className="mobile-bottom-icon" />
               <span>{t(app.locale, 'navProfile')}</span>
             </NavLink>
           ) : (
             <button type="button" className="mobile-bottom-item" onClick={() => app.openAuth('signin')}>
-              <span className="mobile-bottom-icon" aria-hidden="true">●</span>
+              <Icon name="profile" className="mobile-bottom-icon" />
               <span>{t(app.locale, 'signIn')}</span>
             </button>
           )}
@@ -335,7 +346,7 @@ export function Layout() {
           </div>
         ) : null}
 
-        <main id="main" className="page-wide mx-auto min-w-0 max-w-7xl px-4 pb-12 pt-5 lg:pb-16 lg:pt-8">
+        <main id="main" className="mobile-page-content page-wide mx-auto min-w-0 max-w-7xl px-4 pt-5 lg:pt-8">
           {app.notice ? (
             <p className="banner banner-ok mb-4" role="status">
               {app.notice.startsWith('partial:')
@@ -372,21 +383,6 @@ export function Layout() {
               </Link>
             </p>
             <p className="mt-2 max-w-xl">{t(app.locale, 'footer')}</p>
-            {confirmReset ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span>{t(app.locale, 'resetProgressBody')}</span>
-                <button type="button" className="font-semibold text-ember" onClick={() => void app.resetProgress().then(() => setConfirmReset(false))}>
-                  {t(app.locale, 'resetProgressConfirm')}
-                </button>
-                <button type="button" className="font-semibold" onClick={() => setConfirmReset(false)}>
-                  {t(app.locale, 'cancel')}
-                </button>
-              </div>
-            ) : (
-              <button type="button" className="mt-3 font-semibold text-ink underline decoration-line underline-offset-4" onClick={() => setConfirmReset(true)}>
-                {t(app.locale, 'resetProgress')}
-              </button>
-            )}
           </footer>
         </main>
       </div>
