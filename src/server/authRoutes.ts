@@ -35,8 +35,8 @@ async function sendResetEmail(
   to: string,
   link: string,
 ): Promise<boolean> {
-  const subject = 'Reset your Aegis Academy password'
-  const text = `Reset your Aegis Academy password: ${link}\n\nThis link expires in one hour. If you did not ask for it, you can ignore this email.`
+  const subject = 'Reset your Lumen password'
+  const text = `Reset your Lumen password: ${link}\n\nThis link expires in one hour. If you did not ask for it, you can ignore this email.`
   if (env.RESEND_API_KEY?.trim()) {
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
@@ -45,7 +45,7 @@ async function sendResetEmail(
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        from: env.EMAIL_FROM?.trim() || 'Aegis Academy <noreply@aegis-academy.study>',
+        from: env.EMAIL_FROM?.trim() || 'Lumen <noreply@lumen-academy.study>',
         to: [to],
         subject,
         text,
@@ -212,9 +212,9 @@ export async function handleAuthRoutes(
           }
         }
         if (!sent && !isProduction(env)) {
-          log(`[aegis-academy] password reset token for ${email} (dev/test, no email provider): ${token}`)
+          log(`[lumen-academy] password reset token for ${email} (dev/test, no email provider): ${token}`)
         } else if (!sent) {
-          log('[aegis-academy] password reset requested but no email provider is configured')
+          log('[lumen-academy] password reset requested but no email provider is configured')
         }
       }
     }

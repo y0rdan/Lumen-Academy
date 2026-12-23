@@ -116,7 +116,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const account = await fetchMe().catch(() => null)
         if (account) {
           const local = peekLocalSnapshot()
-          const marker = `aegis-academy.synced.${account.id}`
+          const marker = `lumen-academy.synced.${account.id}`
           if (local && !localStorage.getItem(marker) && local.decks.some((deck) => deck.source !== 'starter')) {
             const synced = await syncGuest(local).catch(() => ({ imported: 0, skipped: 0 }))
             localStorage.setItem(marker, '1')
@@ -186,7 +186,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const local = peekLocalSnapshot()
     if (local) {
       const synced = await syncGuest(local).catch(() => ({ imported: 0, skipped: 0 }))
-      localStorage.setItem(`aegis-academy.synced.${user.id}`, '1')
+      localStorage.setItem(`lumen-academy.synced.${user.id}`, '1')
       setNotice(synced.skipped > 0 ? `partial:${synced.imported}:${synced.skipped}` : synced.imported > 0 ? 'synced' : null)
     }
     const repo = new AccountRepository()

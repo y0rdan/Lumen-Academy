@@ -28,18 +28,18 @@ describe('deck certification field', () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => now },
     )
     const cookie = cookiePair(signup)
-    expect(cookie.startsWith('aegis-academy_session=')).toBe(true)
+    expect(cookie.startsWith('lumen-academy_session=')).toBe(true)
 
     const created = await handleApi(
-      new Request('http://aegis-academy.test/api/decks', {
+      new Request('http://lumen-academy.test/api/decks', {
         method: 'POST',
         headers: { cookie, 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -61,7 +61,7 @@ describe('deck certification field', () => {
     expect(saved.deck.examQuestions).toHaveLength(EXAM_QUESTION_CAP)
 
     const unknown = await handleApi(
-      new Request('http://aegis-academy.test/api/decks', {
+      new Request('http://lumen-academy.test/api/decks', {
         method: 'POST',
         headers: { cookie, 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -80,7 +80,7 @@ describe('deck certification field', () => {
     const blank = (await unknown.json()) as { deck: { cert: string } }
     expect(blank.deck.cert).toBe('')
 
-    const listed = await handleApi(new Request('http://aegis-academy.test/api/decks', { headers: { cookie } }), {}, { store, now: () => now })
+    const listed = await handleApi(new Request('http://lumen-academy.test/api/decks', { headers: { cookie } }), {}, { store, now: () => now })
     const body = (await listed.json()) as { decks: Array<{ id: string; cert: string; examQuestions: unknown[] }> }
     const security = body.decks.find((deck) => deck.id === 'deck-sec')
     expect(security?.cert).toBe('SY0-701')
