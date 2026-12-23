@@ -121,8 +121,8 @@ video {
 }
 
 .mobile-bottom-icon {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
 }
 
 .mobile-page-content {
@@ -254,8 +254,8 @@ video {
 }
 
 .dashboard-mode svg {
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   color: var(--color-ember);
 }
 

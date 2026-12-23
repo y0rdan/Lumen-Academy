@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { t, type MessageKey } from '../i18n'
 import { addDays, todayISO, visibleStreak } from '../lib/dates'
@@ -99,13 +99,18 @@ export function Layout() {
     setMenuOpen(false)
   }, [location.pathname, location.hash])
 
-  useLayoutEffect(() => {
-    const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
-    if (target) {
-      target.scrollIntoView()
-    } else {
-      window.scrollTo(0, 0)
-    }
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
+      if (target) {
+        target.scrollIntoView()
+      } else {
+        document.documentElement.scrollTop = 0
+        document.body.scrollTop = 0
+        window.scrollTo(0, 0)
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
   }, [location.pathname, location.hash])
 
   useEffect(() => {
