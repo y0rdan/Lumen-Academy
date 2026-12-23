@@ -1,3 +1,4 @@
+import { mapTopicToDomain } from '../data/certs'
 import type { ExamQuestion, GuideSection, Locale, StudyGuide } from '../types'
 import { seededShuffle } from './seed'
 
@@ -12,7 +13,8 @@ export interface StudyPack {
   studyGuide: StudyGuide
 }
 
-const MAX_QUESTIONS = 12
+export const EXAM_QUESTION_CAP = 20
+const MAX_QUESTIONS = EXAM_QUESTION_CAP
 const MAX_SECTIONS = 8
 
 function collapse(value: string): string {
@@ -357,7 +359,7 @@ export function buildExamQuestions(facts: Fact[], language: Locale): ExamQuestio
   })
 }
 
-export function buildStudyPack(options: { text: string; language: Locale; title?: string; cards?: PackCard[] }): StudyPack {
+export function buildStudyPack(options: { text: string; language: Locale; title?: string; cards?: PackCard[]; cert?: string }): StudyPack {
   const language = options.language === 'es' ? 'es' : 'en'
   const title = collapse(options.title ?? '')
   const cards = options.cards ?? []
@@ -388,7 +390,13 @@ export function buildStudyPack(options: { text: string; language: Locale; title?
       sectionFrom(title || coreTopic(language), options.text ? [options.text] : [], [], language, 0),
     ])
   }
-  const examQuestions = buildExamQuestions(factsFromGuide(studyGuide, cards, language), language)
+  const built = buildExamQuestions(factsFromGuide(studyGuide, cards, language), language)
+  const examQuestions = options.cert
+    ? built.map((question, index) => ({
+        ...question,
+        topic: mapTopicToDomain(options.cert ?? '', `${question.topic} ${question.prompt} ${question.explanation}`, index, language) || question.topic,
+      }))
+    : built
   return { examQuestions, studyGuide }
 }
 

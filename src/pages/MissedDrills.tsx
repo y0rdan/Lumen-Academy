@@ -36,6 +36,7 @@ export function MissedDrills() {
         masteredIds: app.progress.masteredIds ?? [],
         decks: packs.map(({ deck, pack }) => ({ id: deck.id, title: deck.title, examQuestions: pack.examQuestions })),
         weakTopicsByDeck,
+        limit: 10,
       }),
     // Start a round from the queue present when the page opens or progress is reset.
     // eslint-disable-next-line react-hooks/exhaustive-deps

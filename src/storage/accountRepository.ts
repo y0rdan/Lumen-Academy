@@ -63,7 +63,7 @@ export class AccountRepository implements StudyRepository {
     const local = peekLocalSnapshot()
     if (!local) return
     const next = { ...local, settings: { ...local.settings, language: settings.language } }
-    localStorage.setItem('lumen.snapshot.v1', JSON.stringify(next))
+    localStorage.setItem('aegis-academy.snapshot.v1', JSON.stringify(next))
   }
 
   async recordQuiz(attempt: QuizAttempt): Promise<void> {

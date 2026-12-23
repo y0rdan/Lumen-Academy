@@ -16,7 +16,6 @@ export interface ApiEnv {
   SUPABASE_URL?: string
   SUPABASE_SERVICE_ROLE_KEY?: string
   DISABLE_GENERATION?: string
-  ENABLE_PREVIEW_PRO_TOGGLE?: string
   APP_ENV?: string
   ENVIRONMENT?: string
   SESSION_SECRET?: string

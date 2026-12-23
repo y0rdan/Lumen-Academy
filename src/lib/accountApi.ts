@@ -128,6 +128,21 @@ export async function deleteAccount(password: string): Promise<{ ok: boolean; er
   }
 }
 
+export async function updateAccount(input: { email: string; password?: string; currentPassword: string }): Promise<{ ok: boolean; error?: string; user?: AccountUser }> {
+  try {
+    const response = await fetch(apiUrl('/api/account'), {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    const data = (await response.json().catch(() => ({ ok: false }))) as { ok?: boolean; error?: string; user?: AccountUser }
+    return { ok: Boolean(data.ok), error: data.error, user: data.user }
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
 export async function loadAccountSnapshot(): Promise<{ decks: Deck[]; progress: Progress }> {
   const response = await fetch(apiUrl('/api/decks'), { credentials: 'same-origin' })
   if (!response.ok) throw new Error('account')

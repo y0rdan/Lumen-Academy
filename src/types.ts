@@ -89,6 +89,7 @@ export interface Deck {
   language: Locale
   source: DeckSource
   sourceLabel: string
+  cert: string
   demo: boolean
   createdAt: string
   cards: Card[]

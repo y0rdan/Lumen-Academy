@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { t, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
 import { isDue, todayISO } from '../lib/dates'
+import { DAILY_CARD_LIMIT } from '../lib/stats'
 import { useApp } from '../state/AppState'
 import type { Card, Grade } from '../types'
 
@@ -61,7 +62,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
       deck.cards
         .filter((card) => isDue(card.due, today))
         .map((card) => ({ deckId: deck.id, deckTitle: deck.title, card, againInSession: 0 })),
-    )
+    ).slice(0, DAILY_CARD_LIMIT)
     if (due.length === 0) {
       setEmpty(true)
       setQueue([])
@@ -202,7 +203,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
           <div className="h-full rounded-full bg-ember" style={{ width: `${progress}%` }} />
         </div>
 
-        <div className="flip-scene mt-5">
+        <div className="flip-scene mx-auto mt-5 w-full max-w-xl" aria-live="polite">
           <div className={cx('flip-inner', flipped && 'is-flipped')}>
             <button
               type="button"

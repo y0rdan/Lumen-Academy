@@ -46,6 +46,7 @@ export function buildDrillQueue(input: {
   masteredIds: readonly string[]
   decks: readonly { id: string; title: string; examQuestions: readonly ExamQuestion[] }[]
   weakTopicsByDeck: Readonly<Record<string, readonly string[]>>
+  limit?: number
 }): DrillItem[] {
   const mastered = new Set(input.masteredIds)
   const items: DrillItem[] = []
@@ -76,7 +77,8 @@ export function buildDrillQueue(input: {
       push(deck.id, deck.title, question, false)
     }
   }
-  return items
+  const limit = input.limit && input.limit > 0 ? input.limit : items.length
+  return items.slice(0, limit)
 }
 
 export function weakTopicMap(

@@ -28,8 +28,8 @@ describe('deck generation fallback', () => {
     if (!result.ok) return
     expect(result.title).toBe('Synapses')
     expect(result.cards.length).toBeGreaterThanOrEqual(4)
-    expect(result.cards.some((card) => /synapse/i.test(`${card.front} ${card.back}`))).toBe(true)
-    expect(result.cards.some((card) => /plasticity/i.test(card.front))).toBe(true)
+    expect(result.cards.some((card) => /firewall|phishing|cia/i.test(`${card.front} ${card.back}`))).toBe(true)
+    expect(result.cards.some((card) => /MFA/.test(card.front))).toBe(true)
   })
 
   it('parses the Spanish sample notes', () => {
@@ -37,7 +37,7 @@ describe('deck generation fallback', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.title).toBe('Sinapsis')
-    expect(result.cards.some((card) => /plasticidad/i.test(card.front))).toBe(true)
+    expect(result.cards.some((card) => /MFA/i.test(card.front))).toBe(true)
   })
 
   it('rejects empty and too-short notes', () => {
@@ -55,6 +55,21 @@ describe('deck generation fallback', () => {
     )
     expect(result).toEqual({ ok: false, error: 'captions' })
     if (result.ok) expect(result.cards).toHaveLength(0)
+  })
+
+  it('falls back locally when the model throws', async () => {
+    const result = await buildGeneration(
+      { sourceType: 'notes', language: 'en', text: notes, title: 'Cell biology' },
+      {
+        completeWithLlm: async () => {
+          throw new Error('model unavailable')
+        },
+      },
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.fallback).toBe(true)
+    expect(result.cards.length).toBeGreaterThanOrEqual(4)
   })
 
   it('cleans PDF noise and samples definitions, laws, and dates across a long document', () => {
@@ -105,6 +120,6 @@ The Declaration of Independence was signed in 1776.
     if (!result.ok) return
     expect(result.demo).toBe(false)
     expect(result.fallback).toBe(true)
-    expect(result.cards.some((card) => /synapse/i.test(card.front))).toBe(true)
+    expect(result.cards.some((card) => /firewall|phishing|mfa/i.test(card.front))).toBe(true)
   })
 })

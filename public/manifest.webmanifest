@@ -1,13 +1,13 @@
 {
-  "name": "Lumen",
-  "short_name": "Lumen",
-  "description": "Bilingual exam simulator, readiness score, study guide, and missed-question drills.",
+  "name": "Aegis Academy — Certification Readiness",
+  "short_name": "Aegis Academy",
+  "description": "Exam simulator, readiness score, study guide, and missed-question drills for cybersecurity certifications.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#efe6d6",
-  "theme_color": "#efe6d6",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
   "icons": [
     {
       "src": "/favicon.svg",

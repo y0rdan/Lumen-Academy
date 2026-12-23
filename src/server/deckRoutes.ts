@@ -1,3 +1,4 @@
+import { normalizeCert } from '../data/certs'
 import { FREE_DECK_LIMIT } from '../lib/limits'
 import { mergeExamAttempts, mergeMastered, mergeMissed, parseExamAttempts, parseExamQuestions, parseMasteredIds, parseMissed, parseStudyGuide } from '../lib/studyPersist'
 import type { Card, Deck, Grade, Progress, QuizAttempt } from '../types'
@@ -19,6 +20,7 @@ export function toClientDeck(deck: DeckRecord): Deck {
     language: deck.language,
     source: (['starter', 'notes', 'pdf', 'txt', 'youtube', 'test'].includes(deck.source) ? deck.source : 'notes') as Deck['source'],
     sourceLabel: deck.sourceLabel,
+    cert: deck.cert || '',
     demo: deck.demo,
     createdAt: deck.createdAt,
     cards: deck.cards,
@@ -78,6 +80,7 @@ export function parseDeck(value: unknown, nowIso: string): DeckRecord | null {
     language,
     source: ['starter', 'notes', 'pdf', 'txt', 'youtube', 'test'].includes(source) ? source : 'notes',
     sourceLabel: cleanText(record.sourceLabel, 300),
+    cert: normalizeCert(record.cert),
     demo: Boolean(record.demo),
     createdAt: cleanText(record.createdAt, 40) || nowIso,
     cards: unique,

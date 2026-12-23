@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createAuthAdapter, guestSession } from '../auth'
 import { createSeed } from '../data/samples'
 import { fetchMe, syncGuest, signOut as apiSignOut, type AccountUser } from '../lib/accountApi'
-import { fetchHealth } from '../lib/clientApi'
 import { nextStreak, todayISO } from '../lib/dates'
 import { DeckLimitError, assertCanAdd } from '../lib/limits'
 import { DEFAULT_PRICE_ID, type PriceId } from '../lib/pricing'
@@ -35,8 +34,6 @@ interface AppValue {
   plan: Plan
   upgradeOpen: boolean
   upgradePrice: PriceId
-  previewProToggle: boolean
-  billingEnabled: boolean
   authOpen: boolean
   authView: AuthView
   resetToken: string
@@ -47,7 +44,6 @@ interface AppValue {
   closeAuth: () => void
   clearNotice: () => void
   setLanguage: (locale: Locale) => void
-  setPlan: (plan: Plan) => void
   adoptAccount: (user: AccountUser) => Promise<void>
   signOutAccount: () => Promise<void>
   addDeck: (deck: Deck) => Promise<'ok' | 'limit'>
@@ -98,8 +94,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [upgradePrice, setUpgradePrice] = useState<PriceId>(DEFAULT_PRICE_ID)
-  const [previewProToggle, setPreviewProToggle] = useState(false)
-  const [billingEnabled, setBillingEnabled] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [authView, setAuthView] = useState<AuthView>('signin')
   const [resetToken, setResetToken] = useState('')
@@ -115,18 +109,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    setReady(false)
+    if (loadId === 0) setReady(false)
     setError(false)
     void (async () => {
       try {
-        const [health, account] = await Promise.all([fetchHealth().catch(() => null), fetchMe().catch(() => null)])
-        if (!cancelled) {
-          setPreviewProToggle(Boolean(health?.previewProToggle))
-          setBillingEnabled(Boolean(health?.billingEnabled))
-        }
+        const account = await fetchMe().catch(() => null)
         if (account) {
           const local = peekLocalSnapshot()
-          const marker = `lumen.synced.${account.id}`
+          const marker = `aegis-academy.synced.${account.id}`
           if (local && !localStorage.getItem(marker) && local.decks.some((deck) => deck.source !== 'starter')) {
             const synced = await syncGuest(local).catch(() => ({ imported: 0, skipped: 0 }))
             localStorage.setItem(marker, '1')
@@ -147,6 +137,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setReady(true)
           return
         }
+        if (loadId > 0) {
+          setReady(true)
+          setError(false)
+          return
+        }
         const [{ repo, mode: storageMode }, nextSession] = await Promise.all([
           createRepository(),
           createAuthAdapter()
@@ -163,8 +158,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setReady(true)
       } catch {
         if (!cancelled) {
-          setError(true)
-          setReady(false)
+          if (loadId > 0) {
+            setReady(true)
+            setError(false)
+          } else {
+            setError(true)
+            setReady(false)
+          }
         }
       }
     })()
@@ -182,21 +182,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void repo.saveSettings(next.settings)
   }
 
-  const setPlan = (plan: Plan) => {
-    const current = snapshotRef.current
-    const repo = repoRef.current
-    if (!current || !repo) return
-    if (session.mode === 'account' || !previewProToggle) return
-    const next = { ...current, settings: { ...current.settings, plan } }
-    commit(next)
-    void repo.saveSettings(next.settings)
-  }
-
   const adoptAccount = async (user: AccountUser) => {
     const local = peekLocalSnapshot()
     if (local) {
       const synced = await syncGuest(local).catch(() => ({ imported: 0, skipped: 0 }))
-      localStorage.setItem(`lumen.synced.${user.id}`, '1')
+      localStorage.setItem(`aegis-academy.synced.${user.id}`, '1')
       setNotice(synced.skipped > 0 ? `partial:${synced.imported}:${synced.skipped}` : synced.imported > 0 ? 'synced' : null)
     }
     const repo = new AccountRepository()
@@ -352,10 +342,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await repo.replaceAll(fresh)
   }
 
-  const settingsPlan = snapshot?.settings.plan ?? 'free'
   const accountPro = session.mode === 'account' && session.plan === 'pro'
-  const previewing = previewProToggle && session.mode !== 'account' && settingsPlan === 'pro'
-  const plan: Plan = accountPro || previewing ? 'pro' : 'free'
+  const plan: Plan = accountPro ? 'pro' : 'free'
 
   const value: AppValue = {
     ready,
@@ -369,8 +357,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     plan,
     upgradeOpen,
     upgradePrice,
-    previewProToggle,
-    billingEnabled,
     authOpen,
     authView,
     resetToken,
@@ -389,7 +375,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     closeAuth: () => setAuthOpen(false),
     clearNotice: () => setNotice(null),
     setLanguage,
-    setPlan,
     adoptAccount,
     signOutAccount,
     addDeck,

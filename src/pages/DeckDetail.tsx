@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Pill, inkBtn, sourceKey } from '../components/ui'
+import { CertBadge, Pill, inkBtn, sourceKey } from '../components/ui'
 import { ensurePack } from '../lib/studyPack'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { t } from '../i18n'
@@ -50,6 +50,7 @@ export function DeckDetail() {
       {deck.demo ? <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'demoNote')}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Pill className="bg-card">{deck.language === 'es' ? 'ES' : 'EN'}</Pill>
+        <CertBadge code={deck.cert} />
         <Pill className="bg-paper-deep">{t(app.locale, sourceKey(deck.source))}</Pill>
         {quiz ? <Pill className="bg-pine-soft text-pine">{t(app.locale, 'lastQuiz', { percent: Math.round((quiz.correct / quiz.total) * 100) })}</Pill> : null}
       </div>
@@ -70,7 +71,7 @@ export function DeckDetail() {
         {' · '}
         {due === 0 ? t(app.locale, 'noneDue') : t(app.locale, 'dueCount', { count: due })}
       </p>
-      <p className="text-sm font-semibold">
+      <p className="font-mono text-sm font-semibold">
         {readiness.score}% · {t(app.locale, readinessKey(readiness.status))}
         {' · '}
         {t(app.locale, 'questionsCount', { count: pack.examQuestions.length })}

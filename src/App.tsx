@@ -12,12 +12,14 @@ import { Quiz } from './pages/Quiz'
 import { StudyGuidePage } from './pages/StudyGuidePage'
 import { StudySession } from './pages/Study'
 import { TestDeckCreate } from './pages/TestDeckCreate'
+import { Profile } from './pages/Profile'
 
 export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="profile" element={<Profile />} />
         <Route path="create" element={<CreateDeck />} />
         <Route path="exam" element={<PickSet kind="exam" />} />
         <Route path="guide" element={<PickSet kind="guide" />} />

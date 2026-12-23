@@ -1,28 +1,17 @@
 import { addDays } from '../lib/dates'
-import type { Card, Deck, Snapshot } from '../types'
-
-export const SAMPLE_NOTES_EN = `Synapse: The junction where a neuron passes a signal to another cell.
-
-Neurotransmitter: A chemical messenger released into the synaptic cleft.
-
-Action potential - A brief electrical impulse that travels along the axon.
-
-Myelin: Insulating sheath that speeds conduction in many axons.
-
-What is plasticity?
-The brain's ability to reorganize connections with experience and practice.`
-
-export const SAMPLE_NOTES_ES = `Sinapsis: Unión donde una neurona transmite una señal a otra célula.
-
-Neurotransmisor: Mensajero químico que se libera en la hendidura sináptica.
-
-Potencial de acción - Impulso eléctrico breve que recorre el axón.
-
-Mielina: Vaina aislante que acelera la conducción en muchos axones.
-
-¿Qué es la plasticidad?
-La capacidad del cerebro de reorganizar sus conexiones con la experiencia y la práctica.`
-
+import type { Card, Deck, ExamQuestion, Snapshot, StudyGuide } from '../types'
+export const SAMPLE_NOTES_EN = `CIA triad: Confidentiality, integrity, and availability.
+Phishing: A social engineering attack that tricks a user into revealing credentials.
+Firewall - A control that filters traffic between networks based on policy.
+Least privilege: Users receive only the access their role requires.
+What is MFA?
+Using two or more factors to prove identity.`
+export const SAMPLE_NOTES_ES = `Tríada CIA: Confidencialidad, integridad y disponibilidad.
+Phishing: Ataque de ingeniería social que engaña a alguien para revelar credenciales.
+Firewall - Control que filtra el tráfico entre redes según una política.
+Mínimo privilegio: Cada usuario recibe solo el acceso que su rol necesita.
+¿Qué es la MFA?
+Usar dos o más factores para demostrar la identidad.`
 function card(
   id: string,
   front: string,
@@ -43,189 +32,160 @@ function card(
     lapses: 0,
   }
 }
-
-function cellularDeck(today: string): Deck {
-  const later = { interval: 6, repetitions: 2, ease: 2.6, dueIn: 4 }
-  const laterStill = { interval: 6, repetitions: 2, ease: 2.7, dueIn: 6 }
+function choice(id: string, text: string) {
+  return { id, text }
+}
+function question(
+  id: string,
+  prompt: string,
+  correct: string,
+  wrong: [string, string, string],
+  explanation: string,
+  topic: string,
+): ExamQuestion {
   return {
-    id: 'starter-cellular',
-    title: 'Cellular respiration',
-    description: 'How a eukaryotic cell releases energy from glucose, from glycolysis to ATP synthase.',
+    id,
+    prompt,
+    choices: [choice(`${id}-a`, correct), choice(`${id}-b`, wrong[0]), choice(`${id}-c`, wrong[1]), choice(`${id}-d`, wrong[2])],
+    correctChoiceId: `${id}-a`,
+    explanation,
+    topic,
+  }
+}
+const securityQuestions: ExamQuestion[] = [
+  question(
+    'sec-q1',
+    'A help-desk lead wants each analyst to open only the tickets and tools their role needs. Which principle is this?',
+    'Least privilege',
+    ['Security through obscurity', 'Implicit trust of internal users', 'Open access for faster response'],
+    'Least privilege limits an account to the access the job requires, which is a general security concept.',
+    'General Security Concepts',
+  ),
+  question(
+    'sec-q2',
+    'An employee receives an email that spoofs the payroll portal and asks for a password. Which attack is this?',
+    'Phishing',
+    ['A distributed denial of service', 'A VLAN hopping attack', 'A cold-boot attack'],
+    'Phishing is social engineering that tricks a person into revealing credentials.',
+    'Threats, Vulnerabilities, and Mitigations',
+  ),
+  question(
+    'sec-q3',
+    'A company places a control that allows or blocks traffic between the office network and the internet according to policy. What is that control?',
+    'A firewall',
+    ['A password manager', 'A warm site', 'A badge reader'],
+    'A firewall filters network traffic using a ruleset. That is security architecture.',
+    'Security Architecture',
+  ),
+  question(
+    'sec-q4',
+    'The SOC wants an authentication check that asks for a password and a phone prompt. What should they require?',
+    'Multi-factor authentication',
+    ['A single shared administrator password', 'Security questions only', 'Disabling all logging'],
+    'MFA proves identity with two or more factors and is part of security operations.',
+    'Security Operations',
+  ),
+  question(
+    'sec-q5',
+    'Leadership asks which security goals a control should protect. Which trio names those goals?',
+    'Confidentiality, integrity, and availability',
+    ['Cost, inventory, and accounting', 'Latency, bandwidth, and jitter', 'Backup, branding, and billing'],
+    'The CIA triad is the core set of security goals in Security+.',
+    'General Security Concepts',
+  ),
+  question(
+    'sec-q6',
+    'Malware encrypts file shares and demands payment. Which threat is that?',
+    'Ransomware',
+    ['A cable tester', 'A warm spare router', 'A certificate revocation list'],
+    'Ransomware encrypts data and demands payment. Mitigations include backups and least privilege.',
+    'Threats, Vulnerabilities, and Mitigations',
+  ),
+  question(
+    'sec-q7',
+    'After a phishing click, the on-call analyst follows a written set of steps to contain the mailbox. What is that document?',
+    'An incident response playbook',
+    ['A vendor invoice', 'A floor plan', 'A cable inventory'],
+    'A playbook is the operational procedure the SOC follows during an incident.',
+    'Security Operations',
+  ),
+  question(
+    'sec-q8',
+    'The security program requires annual policy acknowledgment and phishing practice for every employee. What is that activity?',
+    'Security awareness and oversight',
+    ['Packet crafting', 'Disk imaging of every laptop each hour', 'Disabling MFA for contractors'],
+    'Awareness training and policy acknowledgment are program management and oversight.',
+    'Security Program Management and Oversight',
+  ),
+]
+const securityGuide: StudyGuide = {
+  summary:
+    'Security+ SY0-701 basics: the CIA triad, phishing and ransomware, firewalls, least privilege, MFA, and the playbook a security program uses to respond.',
+  sections: [
+    {
+      id: 'sec-concepts',
+      title: 'General Security Concepts',
+      takeaways: [
+        'Confidentiality, integrity, and availability are the three goals.',
+        'Least privilege gives a role only the access it needs.',
+      ],
+      terms: [
+        { term: 'CIA triad', definition: 'Confidentiality, integrity, and availability.' },
+        { term: 'Least privilege', definition: 'Access is limited to what the role requires.' },
+      ],
+      formulas: [],
+      examTips: ['If a stem limits access to a job role, the answer is least privilege.'],
+    },
+    {
+      id: 'sec-threats',
+      title: 'Threats, Vulnerabilities, and Mitigations',
+      takeaways: ['Phishing steals credentials through a fake message.', 'Ransomware encrypts data and demands payment.'],
+      terms: [
+        { term: 'Phishing', definition: 'Social engineering that tricks a user into revealing credentials.' },
+        { term: 'Ransomware', definition: 'Malware that encrypts files and demands payment.' },
+      ],
+      formulas: [],
+      examTips: ['A spoofed payroll portal is phishing, not a network outage.'],
+    },
+    {
+      id: 'sec-ops',
+      title: 'Security Architecture and Operations',
+      takeaways: ['A firewall filters traffic by policy.', 'MFA uses two or more factors.', 'A playbook lists incident steps.'],
+      terms: [
+        { term: 'Firewall', definition: 'A control that filters traffic between networks.' },
+        { term: 'MFA', definition: 'Authentication with two or more factors.' },
+      ],
+      formulas: [],
+      examTips: ['Password plus a phone prompt is MFA. A written response procedure is a playbook.'],
+    },
+  ],
+}
+function securityDeck(today: string): Deck {
+  const later = { interval: 6, repetitions: 2, ease: 2.6, dueIn: 4 }
+  return {
+    id: 'starter-security-plus',
+    title: 'Security+ basics',
+    description: 'SY0-701 starter: CIA triad, phishing, firewalls, least privilege, MFA, and incident playbooks.',
     language: 'en',
     source: 'starter',
     sourceLabel: 'Starter',
+    cert: 'SY0-701',
     demo: false,
     createdAt: '2026-12-01T15:00:00.000Z',
     cards: [
-      card(
-        'cell-1',
-        'What do mitochondria do in a eukaryotic cell?',
-        'They produce most of the cell’s ATP through cellular respiration.',
-        'Mitochondria are the organelles where the Krebs cycle and the electron transport chain run.',
-        today,
-      ),
-      card(
-        'cell-2',
-        'What is the net result of glycolysis?',
-        'Two pyruvate, a net of 2 ATP, and 2 NADH, all in the cytoplasm.',
-        'Glycolysis splits glucose and does not require oxygen or mitochondria.',
-        today,
-      ),
-      card(
-        'cell-3',
-        'What happens to pyruvate before the Krebs cycle?',
-        'It is converted to acetyl-CoA, and one CO2 is released.',
-        'Pyruvate oxidation happens in the mitochondrial matrix and also produces NADH.',
-        today,
-      ),
-      card(
-        'cell-4',
-        'What does the Krebs cycle release and reduce?',
-        'It releases CO2 and reduces NAD+ and FAD.',
-        'Each turn of the cycle oxidizes one acetyl-CoA in the mitochondrial matrix.',
-        today,
-      ),
-      card(
-        'cell-5',
-        'What does the electron transport chain do with protons?',
-        'It pumps them into the intermembrane space.',
-        'The chain sits in the inner mitochondrial membrane and passes electrons from NADH and FADH2.',
-        today,
-      ),
-      card(
-        'cell-6',
-        'How does ATP synthase make ATP?',
-        'Protons flow back through it and phosphorylate ADP.',
-        'This coupling of the proton gradient to ATP synthesis is chemiosmosis.',
-        today,
-      ),
-      card(
-        'cell-7',
-        'Why does cellular respiration need oxygen?',
-        'Oxygen is the final electron acceptor and forms water.',
-        'Without oxygen the chain stops, NADH cannot be oxidized, and the Krebs cycle stalls.',
-        today,
-        later,
-      ),
-      card(
-        'cell-8',
-        'About how much ATP does one glucose yield in a eukaryote?',
-        'About 30 to 32 ATP per glucose.',
-        'The exact yield varies with shuttle systems, but it is far above glycolysis alone.',
-        today,
-        later,
-      ),
-      card(
-        'cell-9',
-        'What does fermentation regenerate, and what does it not produce?',
-        'It regenerates NAD+ and produces no ATP beyond glycolysis.',
-        'Lactic acid fermentation and alcohol fermentation keep glycolysis going without oxygen.',
-        today,
-        laterStill,
-      ),
-      card(
-        'cell-10',
-        'What are cristae for?',
-        'They add surface area for the electron transport chain.',
-        'Cristae are folds of the inner mitochondrial membrane.',
-        today,
-        laterStill,
-      ),
+      card('sec-1', 'What does the CIA triad name?', 'Confidentiality, integrity, and availability.', 'These are the three goals a security control is meant to protect.', today),
+      card('sec-2', 'What is phishing?', 'A social engineering attack that tricks a user into revealing credentials.', 'A spoofed payroll or bank page is the usual lure.', today),
+      card('sec-3', 'What does a firewall do?', 'It filters traffic between networks based on policy.', 'Rules allow or block flows. That is a security architecture control.', today),
+      card('sec-4', 'What is least privilege?', 'Users receive only the access their role requires.', 'Extra standing access is a common way an account gets abused.', today),
+      card('sec-5', 'What is MFA?', 'Using two or more factors to prove identity.', 'A password plus a phone prompt is the common pair.', today),
+      card('sec-6', 'What is ransomware?', 'Malware that encrypts data and demands payment.', 'Backups and least privilege limit the blast radius.', today, later),
+      card('sec-7', 'What is an incident response playbook?', 'A written set of steps for containing and recovering from an incident.', 'The SOC follows it instead of inventing the response during the event.', today, later),
+      card('sec-8', 'Why does a security program run awareness training?', 'So people recognize phishing and follow policy.', 'Program management includes policy, oversight, and practice.', today, later),
     ],
+    examQuestions: securityQuestions,
+    studyGuide: securityGuide,
   }
 }
-
-function revolutionDeck(today: string): Deck {
-  const later = { interval: 6, repetitions: 2, ease: 2.6, dueIn: 4 }
-  const laterStill = { interval: 6, repetitions: 2, ease: 2.7, dueIn: 6 }
-  return {
-    id: 'starter-revolucion',
-    title: 'La Revolución francesa',
-    description: 'Causas, momentos de 1789, el Terror y el cierre del Directorio.',
-    language: 'es',
-    source: 'starter',
-    sourceLabel: 'Inicio',
-    demo: false,
-    createdAt: '2026-12-02T15:00:00.000Z',
-    cards: [
-      card(
-        'rev-1',
-        '¿En qué año empieza la Revolución francesa?',
-        'En 1789, con los Estados Generales y la toma de la Bastilla.',
-        '1789 es el año de ruptura: de la crisis fiscal se pasa a una asamblea que desafía al rey.',
-        today,
-      ),
-      card(
-        'rev-2',
-        '¿Qué ocurrió el 14 de julio de 1789?',
-        'Una multitud parisina tomó la Bastilla.',
-        'La fortaleza era un símbolo del poder real más que una prisión llena. La fecha sigue siendo la fiesta nacional.',
-        today,
-      ),
-      card(
-        'rev-3',
-        '¿Qué afirma la Declaración de 1789?',
-        'Libertad, propiedad, seguridad y resistencia a la opresión.',
-        'La Declaración de los Derechos del Hombre y del Ciudadano se aprobó en agosto de 1789.',
-        today,
-      ),
-      card(
-        'rev-4',
-        '¿Qué presión económica empujó la crisis?',
-        'Deuda del Estado, malas cosechas y un fisco que caía sobre el Tercer Estado.',
-        'Los privilegiados resistían una reforma fiscal mientras el precio del pan subía.',
-        today,
-      ),
-      card(
-        'rev-5',
-        '¿Quién formaba el Tercer Estado?',
-        'La mayoría: burguesía, campesinos y trabajadores urbanos.',
-        'Tenía poca representación política frente al clero y la nobleza.',
-        today,
-      ),
-      card(
-        'rev-6',
-        '¿Qué fue el Juramento del Juego de Pelota?',
-        'El 20 de junio de 1789 juraron no separarse hasta dar una constitución.',
-        'Los diputados del Tercer Estado, ya como Asamblea Nacional, se reunieron en la sala de juego de pelota.',
-        today,
-      ),
-      card(
-        'rev-7',
-        '¿Con qué periodo se asocia a Robespierre?',
-        'Con el Terror, entre 1793 y 1794.',
-        'Maximilien Robespierre fue una figura jacobina del Comité de Salvación Pública.',
-        today,
-        later,
-      ),
-      card(
-        'rev-8',
-        '¿Qué fue el Terror?',
-        'Una represión con ejecuciones masivas en la guillotina.',
-        'Lo dirigió el Comité de Salvación Pública en medio de la guerra y la rebelión interna.',
-        today,
-        later,
-      ),
-      card(
-        'rev-9',
-        '¿Qué cerró el golpe del 18 de brumario?',
-        'El Directorio, y abrió el Consulado en 1799.',
-        'Napoleón Bonaparte encabezó el golpe. El Código Napoleónico llegaría más tarde, en 1804.',
-        today,
-        laterStill,
-      ),
-      card(
-        'rev-10',
-        '¿Qué legado político dejó la Revolución?',
-        'El fin del absolutismo y la idea de ciudadanía y derechos.',
-        'No hubo un final limpio, pero la soberanía dejó de residir solo en el rey.',
-        today,
-        laterStill,
-      ),
-    ],
-  }
-}
-
 export function createSeed(today: string): Snapshot {
   const yesterday = addDays(today, -1)
   return {
@@ -233,22 +193,44 @@ export function createSeed(today: string): Snapshot {
     progress: {
       streak: 3,
       lastStudyDate: yesterday,
-      reviewsTotal: 30,
-      againCount: 3,
-      hardCount: 5,
-      goodCount: 16,
-      easyCount: 6,
+      reviewsTotal: 24,
+      againCount: 2,
+      hardCount: 4,
+      goodCount: 14,
+      easyCount: 4,
       quizAttempts: [
         {
-          id: 'seed-quiz-cellular',
-          deckId: 'starter-cellular',
+          id: 'seed-quiz-security',
+          deckId: 'starter-security-plus',
           correct: 7,
           total: 8,
           durationMs: 96_000,
-          createdAt: `${yesterday}T18:00:00.000Z`,
+          createdAt: `${yesterday}T16:00:00.000Z`,
         },
       ],
+      examAttempts: [
+        {
+          id: 'seed-exam-security',
+          deckId: 'starter-security-plus',
+          mode: 'practice',
+          correct: 6,
+          total: 8,
+          durationMs: 420_000,
+          readiness: 81,
+          topicStats: [
+            { topic: 'General Security Concepts', correct: 2, total: 2 },
+            { topic: 'Threats, Vulnerabilities, and Mitigations', correct: 1, total: 2 },
+            { topic: 'Security Architecture', correct: 1, total: 1 },
+            { topic: 'Security Operations', correct: 1, total: 2 },
+            { topic: 'Security Program Management and Oversight', correct: 1, total: 1 },
+          ],
+          missedIds: ['sec-q2', 'sec-q7'],
+          createdAt: `${yesterday}T18:30:00.000Z`,
+        },
+      ],
+      missed: [],
+      masteredIds: [],
     },
-    decks: [cellularDeck(today), revolutionDeck(today)],
+    decks: [securityDeck(today)],
   }
 }

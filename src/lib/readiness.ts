@@ -33,7 +33,7 @@ function clamp(value: number): number {
 
 function ratio(correct: number, total: number): number {
   if (total <= 0) return 0
-  return Math.max(0, Math.min(1, correct / total))
+  return Math.max(0, Math.min(1, Math.max(0, correct) / total))
 }
 
 export function calculateReadiness(input: {
@@ -60,13 +60,15 @@ export function calculateReadiness(input: {
   }
 
   const topicTotals = new Map<string, { correct: number; total: number }>()
-  for (const attempt of input.examAttempts ?? []) {
+  for (const attempt of [...(input.examAttempts ?? []), ...(input.quizAttempts ?? [])]) {
     for (const stat of attempt.topicStats ?? []) {
       const topic = stat.topic.trim()
       if (!topic || stat.total <= 0) continue
       const current = topicTotals.get(topic) ?? { correct: 0, total: 0 }
-      current.correct += Math.max(0, stat.correct)
-      current.total += stat.total
+      const total = Math.max(0, stat.total)
+      const correct = Math.max(0, Math.min(total, stat.correct))
+      current.correct += correct
+      current.total += total
       topicTotals.set(topic, current)
     }
   }

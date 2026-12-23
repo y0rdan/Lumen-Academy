@@ -9,7 +9,7 @@ import { cx } from '../lib/cx'
 const features = ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4'] as const
 
 export function UpgradeModal() {
-  const { upgradeOpen, upgradePrice, closeUpgrade, locale, plan, setPlan, previewProToggle, session, openAuth, billingEnabled } = useApp()
+  const { upgradeOpen, upgradePrice, closeUpgrade, locale, plan, session, openAuth } = useApp()
   const [selected, setSelected] = useState<PriceId>(upgradePrice || DEFAULT_PRICE_ID)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -39,7 +39,7 @@ export function UpgradeModal() {
       return
     }
     setBusy(true)
-    if (plan === 'pro' && billingEnabled) {
+    if (plan === 'pro' && session.mode === 'account') {
       const portal = await openPortal()
       setBusy(false)
       if (portal.ok) {
@@ -69,7 +69,7 @@ export function UpgradeModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="upgrade-title"
-        className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-[1.75rem] bg-card p-6 shadow-2xl"
+        className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -94,7 +94,7 @@ export function UpgradeModal() {
                 aria-selected={active}
                 data-testid={`modal-price-${item.id}`}
                 className={cx(
-                  'w-full rounded-2xl border px-4 py-3 text-left',
+                  'w-full rounded-2xl border px-3 py-2.5 text-left',
                   item.highlight ? 'border-ember bg-rose/50' : 'border-line bg-paper/40',
                   active && 'ring-2 ring-ember',
                 )}
@@ -109,7 +109,7 @@ export function UpgradeModal() {
                       </span>
                     ) : null}
                   </span>
-                  <span className="font-display text-2xl leading-none">
+                  <span className="font-display text-xl leading-none">
                     {item.amount}
                     <span className="ml-1 font-sans text-sm text-muted">{item.cadence}</span>
                   </span>
@@ -119,7 +119,7 @@ export function UpgradeModal() {
             )
           })}
         </div>
-        <ul className="mt-4 space-y-2 text-sm">
+        <ul className="mt-3 space-y-1.5 text-sm">
           {features.map((key) => (
             <li key={key} className="flex gap-2">
               <CheckIcon />
@@ -127,21 +127,10 @@ export function UpgradeModal() {
             </li>
           ))}
         </ul>
-        <div className="mt-6 grid gap-2">
+        <div className="mt-4 grid gap-2">
           <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
             {busy ? t(locale, 'checkoutWorking') : plan === 'pro' && session.mode === 'account' ? t(locale, 'manageBilling') : t(locale, 'checkout')}
           </button>
-          {previewProToggle && session.mode !== 'account' ? (
-            plan === 'pro' ? (
-              <button type="button" className={`${secondaryBtn} btn-block`} onClick={() => setPlan('free')}>
-                {t(locale, 'returnToFree')}
-              </button>
-            ) : (
-              <button type="button" className={`${secondaryBtn} btn-block`} onClick={() => setPlan('pro')}>
-                {t(locale, 'previewPro')}
-              </button>
-            )
-          ) : null}
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
           {note ?? t(locale, 'finePrint')}

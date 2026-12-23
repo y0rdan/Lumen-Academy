@@ -8,6 +8,7 @@ import { toMissed } from '../lib/missed'
 import { calculateReadiness, readinessKey, type ReadinessResult } from '../lib/readiness'
 import { seededShuffle } from '../lib/seed'
 import { ensurePack } from '../lib/studyPack'
+import { CertBadge } from '../components/ui'
 import { useApp } from '../state/AppState'
 import type { ExamMode, ExamQuestion } from '../types'
 
@@ -79,7 +80,7 @@ export function ExamSimulator() {
     const byId = new Map(currentAnswers.map((answer) => [answer.questionId, answer]))
     const filled = currentOrder.map((question) => byId.get(question.id) ?? { questionId: question.id, choiceId: null, correct: false, elapsedMs: limit })
     setAnswers(filled)
-    setPhase('review')
+    setPhase('done')
   }
 
   useEffect(() => {
@@ -108,7 +109,7 @@ export function ExamSimulator() {
     const open = new Set((app.progress.missed ?? []).filter((item) => item.deckId === deck.id).map((item) => item.questionId))
     for (const item of clearIds) open.delete(item.questionId)
     for (const item of addMissed) open.add(item.questionId)
-    const priorCleared = (app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length
+    const priorCleared = new Set((app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`))).size
     const draft = {
       id: uid('exam'),
       deckId: deck.id,
@@ -187,8 +188,11 @@ export function ExamSimulator() {
   if (!mode) {
     return (
       <div data-testid="exam-setup" className="space-y-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'navExam')}</p>
-        <h1 className="display">{deck.title}</h1>
+        <p className="eyebrow">{t(app.locale, 'navExam')}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="display">{deck.title}</h1>
+          <CertBadge code={deck.cert} />
+        </div>
         {saved ? <p className="banner banner-ok">{t(app.locale, 'savedBanner')}</p> : null}
         <ReadinessPanel result={readiness} locale={app.locale} attempted={(app.progress.examAttempts ?? []).some((attempt) => attempt.deckId === deck.id) || app.progress.quizAttempts.some((attempt) => attempt.deckId === deck.id)} />
         <p className="text-sm text-muted">{t(app.locale, 'questionsCount', { count: questions.length })}</p>
@@ -212,16 +216,31 @@ export function ExamSimulator() {
 
   if (phase === 'review' || phase === 'done') {
     const correct = answers.filter((answer) => answer.correct).length
+    const percent = answers.length === 0 ? 0 : Math.round((correct / answers.length) * 100)
     return (
       <div data-testid="exam-review" className="space-y-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{mode === 'timed' ? t(app.locale, 'modeTimed') : t(app.locale, 'modePractice')}</p>
         <h1 className="display">{phase === 'done' ? t(app.locale, 'examDone') : t(app.locale, 'examReviewTitle')}</h1>
-        <p className="text-lg font-semibold">{t(app.locale, 'scoreLine', { correct, total: answers.length })}</p>
+        <section className="grid grid-cols-3 gap-2 rounded-3xl border border-line bg-card p-3 text-center">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'examScore')}</p>
+            <p className="mt-1 font-display text-3xl">{percent}%</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'correct')}</p>
+            <p className="mt-1 font-display text-3xl text-pine">{correct}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'incorrect')}</p>
+            <p className="mt-1 font-display text-3xl text-ember">{answers.length - correct}</p>
+          </div>
+        </section>
         {phase === 'done' ? <ReadinessPanel result={readiness} locale={app.locale} attempted /> : null}
         <ol className="space-y-3">
           {order.map((question, questionIndex) => {
             const answer = answers.find((item) => item.questionId === question.id)
             const correctChoice = question.choices.find((choice) => choice.id === question.correctChoiceId)
+            const chosenChoice = question.choices.find((choice) => choice.id === answer?.choiceId)
             return (
               <li key={question.id} className="rounded-3xl border border-line bg-card p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">{question.topic}</p>
@@ -229,7 +248,14 @@ export function ExamSimulator() {
                 <p className={cx('mt-2 text-sm font-semibold', answer?.correct ? 'text-pine' : 'text-ember')}>
                   {answer?.correct ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}
                 </p>
-                {!answer?.correct ? <p className="mt-1 text-sm">{correctChoice?.text}</p> : null}
+                {!answer?.correct ? (
+                  <div className="mt-2 space-y-1 text-sm">
+                    <p><span className="font-semibold text-ember">{t(app.locale, 'yourAnswer')}:</span> {chosenChoice?.text || t(app.locale, 'noAnswer')}</p>
+                    <p><span className="font-semibold text-pine">{t(app.locale, 'correctAnswer')}:</span> {correctChoice?.text}</p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm"><span className="font-semibold text-pine">{t(app.locale, 'correctAnswer')}:</span> {correctChoice?.text}</p>
+                )}
                 <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
               </li>
             )
@@ -263,14 +289,14 @@ export function ExamSimulator() {
         </button>
         <p className="text-sm font-semibold">{t(app.locale, 'quizOf', { current: index + 1, total: order.length })}</p>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{mode === 'timed' ? t(app.locale, 'modeTimed') : t(app.locale, 'modePractice')}</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <p className="eyebrow">{mode === 'timed' ? t(app.locale, 'modeTimed') : t(app.locale, 'modePractice')}</p>
         {mode === 'timed' ? (
-          <p data-testid="exam-timer" className={cx('font-display text-4xl tabular-nums', left <= 15_000 ? 'text-ember' : 'text-ink')} aria-label={t(app.locale, 'timerLabel')}>
+          <p data-testid="exam-timer" className={cx('font-mono text-4xl tabular-nums', left <= 15_000 ? 'text-danger' : 'text-primary')} aria-label={t(app.locale, 'timerLabel')}>
             {formatClock(left)}
           </p>
         ) : (
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{question.topic}</p>
+          <p className="font-mono text-[0.7rem] uppercase leading-relaxed tracking-[0.2em] text-primary sm:max-w-[18rem] sm:text-right">{question.topic}</p>
         )}
       </div>
       <h1 className="card-face-text mt-5">{question.prompt}</h1>
@@ -305,7 +331,7 @@ export function ExamSimulator() {
             type="button"
             className="btn btn-ink mt-4"
             onClick={() => {
-              if (index + 1 >= order.length) setPhase('review')
+              if (index + 1 >= order.length) setPhase('done')
               else {
                 lock.current = false
                 started.current = Date.now()
@@ -331,9 +357,9 @@ export function ExamSimulator() {
 export function ReadinessPanel({ result, locale, attempted }: { result: ReadinessResult; locale: 'en' | 'es'; attempted: boolean }) {
   return (
     <section data-testid="readiness-score" className="rounded-[1.75rem] border border-line bg-card p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(locale, 'readinessTitle')}</p>
+      <p className="eyebrow">{t(locale, 'readinessTitle')}</p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
-        <p className="font-display text-6xl leading-none">{attempted ? `${result.score}%` : '—'}</p>
+        <p className="font-mono text-6xl leading-none text-primary">{attempted ? `${result.score}%` : '—'}</p>
         <p className={cx('rounded-full px-3 py-1 text-sm font-semibold', result.status === 'exam_ready' ? 'bg-pine-soft text-pine' : result.status === 'getting_close' ? 'bg-gold-soft text-ink' : 'bg-rose text-ember-deep')}>
           {t(locale, readinessKey(result.status))}
         </p>
@@ -347,7 +373,7 @@ export function ReadinessPanel({ result, locale, attempted }: { result: Readines
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-2xl bg-paper px-3 py-2">
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
-            <dd className="mt-1 font-display text-2xl">{value}%</dd>
+            <dd className="mt-1 font-mono text-2xl">{value}%</dd>
           </div>
         ))}
       </dl>

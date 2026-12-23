@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
 import { useApp } from '../state/AppState'
+import { CertBadge } from '../components/ui'
 
 export function ExamReadiness() {
   const app = useApp()
@@ -43,6 +44,7 @@ export function ExamReadiness() {
           return (
             <li key={deck.id} className="rounded-3xl border border-line bg-card p-5">
               <p className="font-display text-2xl">{deck.title}</p>
+              {deck.cert ? <div className="mt-1"><CertBadge code={deck.cert} /></div> : null}
               <p className="mt-1 text-sm font-semibold">{t(app.locale, 'readinessDeckScore', { score: result.score, status: t(app.locale, readinessKey(result.status)) })}</p>
               <p className="mt-3 text-sm text-muted">
                 {strong || result.weakAreas.length === 0 ? t(app.locale, 'readinessStrong') : t(app.locale, 'readinessWeak')}

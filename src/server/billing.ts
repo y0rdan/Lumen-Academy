@@ -6,7 +6,7 @@ import { readUser } from './session'
 import type { AppStore, UserRecord } from './store'
 import { userIsPro } from './store'
 
-const BILLING_MESSAGE = 'Billing not yet enabled in this preview'
+const BILLING_MESSAGE = 'Billing is not configured'
 
 export function billingConfigured(env: ApiEnv): boolean {
   return Boolean(
@@ -96,6 +96,7 @@ export async function handleBillingRoutes(
       'metadata[user_id]': user.id,
       'line_items[0][price]': price,
       'line_items[0][quantity]': '1',
+      allow_promotion_codes: 'true',
       success_url: `${origin}/?checkout=success`,
       cancel_url: `${origin}/?checkout=cancel`,
       'subscription_data[metadata][user_id]': user.id,

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SAMPLE_NOTES_EN } from '../data/samples'
 import { handleApi } from './handler'
+import { MemoryStore } from './store'
 
 const notesRequest = () =>
-  new Request('http://lumen.test/api/generate', {
+  new Request('http://aegis-academy.test/api/generate', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ sourceType: 'notes', language: 'en', text: SAMPLE_NOTES_EN, title: 'Synapses' }),
@@ -60,7 +61,7 @@ describe('generate API', () => {
   it('does not build cards when a YouTube link has no captions', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://lumen.test/api/generate', {
+      new Request('http://aegis-academy.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({
           sourceType: 'youtube',
@@ -78,21 +79,18 @@ describe('generate API', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('keeps checkout as a placeholder even if a Stripe key is present', async () => {
+  it('returns 404 for the deprecated checkout route', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://lumen.test/api/checkout', {
+      new Request('http://aegis-academy.test/api/checkout', {
         method: 'POST',
         body: JSON.stringify({ priceId: 'semester' }),
       }),
       { STRIPE_SECRET_KEY: 'sk_test_placeholder' },
       { fetchImpl },
     )
-    const body = (await response.json()) as { charged: boolean; placeholder: boolean; stripeKeyPresent: boolean; priceId: string }
-    expect(body.charged).toBe(false)
-    expect(body.placeholder).toBe(true)
-    expect(body).not.toHaveProperty('stripeKeyPresent')
-    expect(body.priceId).toBe('semester')
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'not_found' })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
@@ -107,7 +105,7 @@ describe('generate API', () => {
   it('caps free input at 20,000 characters and ignores a client plan claim', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://lumen.test/api/generate', {
+      new Request('http://aegis-academy.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), plan: 'pro' }),
       }),
@@ -143,7 +141,7 @@ describe('generate API', () => {
       )
     })
     const response = await handleApi(
-      new Request('http://lumen.test/api/generate', {
+      new Request('http://aegis-academy.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), title: 'Long' }),
       }),
@@ -157,7 +155,7 @@ describe('generate API', () => {
   it('refuses to fetch a YouTube host outside the allowlist', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://lumen.test/api/generate', {
+      new Request('http://aegis-academy.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({
           sourceType: 'youtube',
@@ -180,7 +178,7 @@ describe('generate API', () => {
       return new Response(JSON.stringify({ title: 'Photosynthesis basics' }), { status: 200 })
     })
     const response = await handleApi(
-      new Request('http://lumen.test/api/generate', {
+      new Request('http://aegis-academy.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({
           sourceType: 'youtube',
@@ -211,7 +209,7 @@ describe('stripe webhook', () => {
 
   it('returns 400 when the signature is missing or invalid', async () => {
     const missing = await handleApi(
-      new Request('http://lumen.test/api/stripe/webhook', { method: 'POST', body: payload }),
+      new Request('http://aegis-academy.test/api/stripe/webhook', { method: 'POST', body: payload }),
       { STRIPE_WEBHOOK_SECRET: secret },
       { now: () => now },
     )
@@ -219,7 +217,7 @@ describe('stripe webhook', () => {
 
     const header = await stripeHeader('other-secret', payload, now / 1000)
     const invalid = await handleApi(
-      new Request('http://lumen.test/api/stripe/webhook', {
+      new Request('http://aegis-academy.test/api/stripe/webhook', {
         method: 'POST',
         headers: { 'stripe-signature': header },
         body: payload,
@@ -232,50 +230,19 @@ describe('stripe webhook', () => {
   })
 
   it('accepts a signed event once and treats a repeat as a duplicate', async () => {
-    const seen = new Set<string>()
+    const store = new MemoryStore()
     const header = await stripeHeader(secret, payload, now / 1000)
     const request = () =>
-      new Request('http://lumen.test/api/stripe/webhook', {
+      new Request('http://aegis-academy.test/api/stripe/webhook', {
         method: 'POST',
         headers: { 'stripe-signature': header },
         body: payload,
       })
-    const claimStripeEvent = async (id: string) => {
-      if (seen.has(id)) return 'duplicate' as const
-      seen.add(id)
-      return 'new' as const
-    }
-    const first = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, claimStripeEvent })
-    const second = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, claimStripeEvent })
+    const first = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, store })
+    const second = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, store })
     expect(first.status).toBe(200)
     expect(await first.json()).toMatchObject({ ok: true, duplicate: false, charged: false })
     expect(await second.json()).toMatchObject({ ok: true, duplicate: true, charged: false })
   })
 
-  it('records the event id in stripe_events and ignores a duplicate insert', async () => {
-    const header = await stripeHeader(secret, payload, now / 1000)
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'evt_test_1' }]), { status: 201 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 201 }))
-    const env = { STRIPE_WEBHOOK_SECRET: secret, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-role' }
-    const call = () =>
-      handleApi(
-        new Request('http://lumen.test/api/stripe/webhook', {
-          method: 'POST',
-          headers: { 'stripe-signature': header },
-          body: payload,
-        }),
-        env,
-        { now: () => now, fetchImpl },
-      )
-    const first = await call()
-    const second = await call()
-    expect(await first.json()).toMatchObject({ duplicate: false, charged: false })
-    expect(await second.json()).toMatchObject({ duplicate: true, charged: false })
-    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('https://example.supabase.co/rest/v1/stripe_events?on_conflict=id')
-    expect(new Headers(init.headers).get('authorization')).toBe('Bearer service-role')
-    expect(JSON.parse(String(init.body))).toEqual({ id: 'evt_test_1', event_type: 'checkout.session.completed' })
-  })
 })

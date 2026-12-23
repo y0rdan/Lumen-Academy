@@ -2,7 +2,6 @@ import type { ExamQuestion, Locale, StudyGuide } from '../types'
 import { interleaveCards } from './chunks'
 import { PRO_INPUT_CAP } from './pricing'
 import { buildStudyPack, preferExam, preferGuide } from './studyPack'
-import { parseYoutubeUrl } from './youtube'
 
 export interface GeneratedCard {
   front: string
@@ -17,6 +16,7 @@ export interface GenerateInput {
   text?: string
   youtubeUrl?: string
   title?: string
+  cert?: string
   language: Locale
 }
 
@@ -344,7 +344,7 @@ function describe(source: SourceType, count: number, language: Locale): string {
 
 export function generateFromText(
   text: string,
-  options: { language: Locale; title?: string },
+  options: { language: Locale; title?: string; cert?: string },
 ): { ok: true; title: string; cards: GeneratedCard[]; examQuestions: ExamQuestion[]; studyGuide: StudyGuide } | GenerateFailure {
   if (!text.trim()) return { ok: false, error: 'empty' }
   const cleaned = cleanSourceText(text)
@@ -396,6 +396,7 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   if (sourceType !== 'notes' && sourceType !== 'pdf' && sourceType !== 'txt' && sourceType !== 'youtube') {
     return { ok: false, error: 'invalid' }
   }
+  if (sourceType === 'youtube') return { ok: false, error: 'disabled' }
 
   let text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n') : ''
   let truncated = false
@@ -407,6 +408,30 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   const sourceLabel = sourceType === 'pdf' ? 'PDF' : sourceType === 'txt' ? 'TXT' : ''
 
   const fromModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
+    const localFallback = (): GenerateResult => {
+      const local = generateFromText(text, {
+        language,
+        title: requestedTitle || titleHint,
+        cert: input.cert,
+      })
+      if (!local.ok) return local
+      return withPack(
+        {
+          ok: true,
+          demo: false,
+          fallback: true,
+          truncated,
+          title: local.title,
+          description: describe(sourceType, local.cards.length, language),
+          cards: local.cards,
+          sourceLabel: label,
+          language,
+          sourceType,
+        },
+        text,
+      )
+    }
+
     let model: LlmDraft | null = null
     try {
       model = tools.completeWithLlm
@@ -414,12 +439,12 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
         : null
     } catch (error) {
       console.error('AI generation failed:', error)
-      return { ok: false, error: 'ai_failed' }
+      return localFallback()
     }
 
-    if (!model || model.cards.length < MIN_CARDS) {
-      console.error('AI returned no usable cards:', model ? model.cards.length : 'no result')
-      return { ok: false, error: 'ai_failed' }
+    if (!model || !Array.isArray(model.cards) || model.cards.length < MIN_CARDS) {
+      console.error('AI returned no usable cards:', model && Array.isArray(model.cards) ? model.cards.length : 'no result')
+      return localFallback()
     }
 
     return withPack(
@@ -438,15 +463,6 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
       text,
       model,
     )
-  }
-
-  if (sourceType === 'youtube') {
-    const video = parseYoutubeUrl(typeof input.youtubeUrl === 'string' ? input.youtubeUrl : '')
-    if (!video) return { ok: false, error: 'bad_url' }
-    if (!text.trim()) return { ok: false, error: 'captions' }
-    const resolved = tools.resolveTitle ? await tools.resolveTitle(video.url) : null
-    const videoTitle = collapse(requestedTitle || resolved || (language === 'es' ? 'Clase de YouTube' : 'YouTube lecture')).slice(0, 80)
-    return fromModel(videoTitle, video.url)
   }
 
   if (!text.trim()) return { ok: false, error: 'empty' }

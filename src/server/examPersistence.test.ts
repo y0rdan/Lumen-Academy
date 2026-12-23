@@ -40,16 +40,16 @@ describe('exam and study guide persistence', () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
     const signup = await handleApi(
-      new Request('http://lumen.test/api/auth/signup', {
+      new Request('http://aegis-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
       }),
       {},
       { store, now: () => now },
     )
     const cookie = cookiePair(signup)
     const created = await handleApi(
-      new Request('http://lumen.test/api/decks', {
+      new Request('http://aegis-academy.test/api/decks', {
         method: 'POST',
         headers: { cookie },
         body: JSON.stringify({
@@ -71,7 +71,7 @@ describe('exam and study guide persistence', () => {
     expect(saved.deck.studyGuide.summary).toMatch(/glucose/)
 
     const progress = await handleApi(
-      new Request('http://lumen.test/api/progress', {
+      new Request('http://aegis-academy.test/api/progress', {
         method: 'PUT',
         headers: { cookie, 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -120,7 +120,7 @@ describe('exam and study guide persistence', () => {
       { store, now: () => now },
     )
     expect(progress.status).toBe(200)
-    const listed = await handleApi(new Request('http://lumen.test/api/decks', { headers: { cookie } }), {}, { store, now: () => now })
+    const listed = await handleApi(new Request('http://aegis-academy.test/api/decks', { headers: { cookie } }), {}, { store, now: () => now })
     const body = (await listed.json()) as {
       decks: Array<{ id: string; studyGuide: { sections: unknown[] }; examQuestions: unknown[] }>
       progress: { examAttempts: Array<{ readiness: number }>; missed: unknown[] }
@@ -131,7 +131,7 @@ describe('exam and study guide persistence', () => {
     expect(body.progress.missed).toHaveLength(1)
 
     const cleared = await handleApi(
-      new Request('http://lumen.test/api/progress', {
+      new Request('http://aegis-academy.test/api/progress', {
         method: 'PUT',
         headers: { cookie, 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -162,9 +162,9 @@ describe('exam and study guide persistence', () => {
     const store = new MemoryStore()
     const signup = (email: string) =>
       handleApi(
-        new Request('http://lumen.test/api/auth/signup', {
+        new Request('http://aegis-academy.test/api/auth/signup', {
           method: 'POST',
-          body: JSON.stringify({ email, password: 'lumen-pass-1' }),
+          body: JSON.stringify({ email, password: 'aegis-academy-pass-1' }),
         }),
         {},
         { store, now: () => 1_700_000_000_000 },
@@ -172,7 +172,7 @@ describe('exam and study guide persistence', () => {
     const ada = cookiePair(await signup('ada@example.com'))
     const bea = cookiePair(await signup('bea@example.com'))
     await handleApi(
-      new Request('http://lumen.test/api/decks', {
+      new Request('http://aegis-academy.test/api/decks', {
         method: 'POST',
         headers: { cookie: ada },
         body: JSON.stringify({
@@ -188,7 +188,7 @@ describe('exam and study guide persistence', () => {
       {},
       { store, now: () => 1_700_000_000_000 },
     )
-    const hidden = await handleApi(new Request('http://lumen.test/api/decks', { headers: { cookie: bea } }), {}, { store, now: () => 1_700_000_000_000 })
+    const hidden = await handleApi(new Request('http://aegis-academy.test/api/decks', { headers: { cookie: bea } }), {}, { store, now: () => 1_700_000_000_000 })
     expect(await hidden.json()).toMatchObject({ decks: [] })
   })
 
@@ -225,6 +225,7 @@ describe('exam and study guide persistence', () => {
       language: 'en',
       source: 'notes',
       sourceLabel: '',
+      cert: 'SY0-701',
       demo: false,
       createdAt: '2026-12-18T00:00:00.000Z',
       cards: [

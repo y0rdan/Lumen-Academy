@@ -1,7 +1,7 @@
 import { hmacHex, timingSafeEqual } from './crypto'
 import type { ApiEnv } from './guards'
 
-export const SESSION_COOKIE = 'lumen_session'
+export const SESSION_COOKIE = 'aegis-academy_session'
 export const SESSION_TTL_SEC = 60 * 60 * 24 * 30
 export const HSTS = 'max-age=31536000; includeSubDomains'
 
@@ -35,18 +35,12 @@ export function isProduction(env: ApiEnv): boolean {
   return value === 'production' || value === 'prod'
 }
 
-export function previewProToggleEnabled(env: ApiEnv): boolean {
-  const flag = env.ENABLE_PREVIEW_PRO_TOGGLE?.trim().toLowerCase()
-  if (flag === 'true' || flag === '1' || flag === 'yes') return true
-  if (flag === 'false' || flag === '0' || flag === 'no') return false
-  return !isProduction(env)
-}
 
 export function sessionSecret(env: ApiEnv): string | null {
   const secret = env.SESSION_SECRET?.trim()
   if (secret) return secret
   if (isProduction(env)) return null
-  return 'lumen-dev-session-secret'
+  return 'aegis-academy-dev-session-secret'
 }
 
 export function cookieSecure(request: Request, env: ApiEnv): boolean {

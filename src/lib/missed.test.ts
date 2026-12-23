@@ -65,4 +65,21 @@ describe('missed-question drills', () => {
     const afterHit = advanceDrillQueue(afterMiss, afterMiss[0]!.key, true)
     expect(afterHit.some((item) => item.key === afterMiss[0]?.key)).toBe(false)
   })
+
+  it('caps the generated daily drill queue', () => {
+    const items = buildDrillQueue({
+      missed: [],
+      masteredIds: [],
+      decks: [{
+        id: 'deck-1',
+        title: 'Bio',
+        examQuestions: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'].map((id) =>
+          question(id, 'Cells'),
+        ),
+      }],
+      weakTopicsByDeck: { 'deck-1': ['Cells'] },
+      limit: 10,
+    })
+    expect(items).toHaveLength(10)
+  })
 })

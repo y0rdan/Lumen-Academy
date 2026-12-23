@@ -12,11 +12,32 @@ export const ghostBtn = 'btn btn-ghost'
 export function Logo({ className = 'h-8 w-8' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#221e18" />
-      <rect x="7" y="5.5" width="18" height="21" rx="2.5" fill="#fffaf2" />
-      <rect x="11" y="5.5" width="1.25" height="21" fill="#e7b2a8" />
-      <circle cx="20.5" cy="12" r="2.5" fill="#c4452d" />
+      <rect width="32" height="32" rx="8" fill="#0E1626" />
+      <path
+        d="M16 4.8 25.2 8.6v7.4c0 5.2-3.7 9.2-9.2 10.8-5.5-1.6-9.2-5.6-9.2-10.8V8.6Z"
+        fill="none"
+        stroke="#22D3EE"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.2 17.2h3.4l1.7-3.8 2.6 7.2 1.8-3.4h6.1"
+        fill="none"
+        stroke="#22D3EE"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
+  )
+}
+
+export function CertBadge({ code }: { code: string }) {
+  if (!code) return null
+  return (
+    <span data-testid="cert-badge" className="font-mono text-[0.7rem] font-medium uppercase tracking-[0.2em] text-primary">
+      {code}
+    </span>
   )
 }
 

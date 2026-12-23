@@ -1,3 +1,4 @@
+import { EXAM_QUESTION_CAP } from './studyPack'
 import type { ExamAttempt, ExamQuestion, GuideSection, MissedQuestion, StudyGuide, TopicStat } from '../types'
 
 function clip(value: unknown, max: number): string {
@@ -12,7 +13,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 export function parseExamQuestions(value: unknown): ExamQuestion[] {
   if (!Array.isArray(value)) return []
   const questions: ExamQuestion[] = []
-  for (const item of value.slice(0, 16)) {
+  for (const item of value.slice(0, EXAM_QUESTION_CAP)) {
     const record = asRecord(item)
     if (!record) continue
     const prompt = clip(record.prompt, 300)

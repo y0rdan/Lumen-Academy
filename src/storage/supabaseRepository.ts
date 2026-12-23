@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { normalizeCert } from '../data/certs'
 import { assertCanAdd } from '../lib/limits'
 import type { Card, Deck, DeckSource, Locale, Plan, Progress, QuizAttempt, Settings, Snapshot } from '../types'
 import type { StudyRepository } from './types'
@@ -23,6 +24,7 @@ interface DeckRow {
   language: string
   source: string
   source_label: string | null
+  cert: string | null
   is_demo: boolean
   created_at: string
   cards: CardRow[] | null
@@ -84,6 +86,7 @@ function mapDeck(row: DeckRow): Deck {
     language: asLocale(row.language),
     source: asSource(row.source),
     sourceLabel: row.source_label ?? '',
+    cert: normalizeCert(row.cert),
     demo: Boolean(row.is_demo),
     createdAt: row.created_at,
     cards: (row.cards ?? [])
@@ -105,7 +108,7 @@ export class SupabaseRepository implements StudyRepository {
       this.supabase
         .from('decks')
         .select(
-          'id, title, description, language, source, source_label, is_demo, created_at, cards(id, front, back, explanation, position, ease, interval_days, repetitions, due_on, lapses)',
+          'id, title, description, language, source, source_label, cert, is_demo, created_at, cards(id, front, back, explanation, position, ease, interval_days, repetitions, due_on, lapses)',
         )
         .order('created_at', { ascending: false }),
       this.supabase.from('quiz_attempts').select('*').order('created_at', { ascending: false }).limit(20),
@@ -259,6 +262,7 @@ export class SupabaseRepository implements StudyRepository {
       language: deck.language,
       source: deck.source,
       source_label: deck.sourceLabel,
+      cert: deck.cert || '',
       is_starter: deck.source === 'starter',
       is_demo: deck.demo,
       created_at: deck.createdAt,

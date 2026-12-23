@@ -1,6 +1,6 @@
--- Lumen account, study, and billing tables.
--- Apply with: wrangler d1 execute lumen --remote --file=migrations/0001_init.sql
--- Without this database binding the Worker keeps an in-memory store for local preview and tests.
+-- Aegis Academy account, certification decks, exam simulator, and billing.
+-- One migration so a fresh D1 database gets the full schema:
+--   npx wrangler d1 migrations apply aegis-academy-db --remote
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -44,12 +44,16 @@ CREATE TABLE IF NOT EXISTS decks (
   language TEXT NOT NULL,
   source TEXT NOT NULL,
   source_label TEXT NOT NULL DEFAULT '',
+  cert TEXT NOT NULL DEFAULT '',
   demo INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
+  study_guide TEXT,
+  exam_questions TEXT,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS decks_user_idx ON decks(user_id, created_at);
+CREATE INDEX IF NOT EXISTS decks_cert_idx ON decks(user_id, cert);
 
 CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY,
@@ -79,6 +83,9 @@ CREATE TABLE IF NOT EXISTS study_progress (
   hard_count INTEGER NOT NULL DEFAULT 0,
   good_count INTEGER NOT NULL DEFAULT 0,
   easy_count INTEGER NOT NULL DEFAULT 0,
+  exam_attempts_json TEXT NOT NULL DEFAULT '[]',
+  missed_json TEXT NOT NULL DEFAULT '[]',
+  mastered_json TEXT NOT NULL DEFAULT '[]',
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -94,6 +101,40 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
 );
 
 CREATE INDEX IF NOT EXISTS quiz_user_idx ON quiz_attempts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  deck_id TEXT,
+  mode TEXT NOT NULL,
+  correct INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  duration_ms INTEGER NOT NULL,
+  readiness INTEGER NOT NULL,
+  topic_stats TEXT NOT NULL DEFAULT '[]',
+  missed_ids TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS exam_user_idx ON exam_attempts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS missed_questions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  deck_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  choices_json TEXT NOT NULL,
+  correct_choice_id TEXT NOT NULL,
+  explanation TEXT NOT NULL DEFAULT '',
+  topic TEXT NOT NULL DEFAULT '',
+  misses INTEGER NOT NULL DEFAULT 1,
+  last_missed_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS missed_user_idx ON missed_questions(user_id, deck_id);
 
 CREATE TABLE IF NOT EXISTS usage_events (
   id TEXT PRIMARY KEY,

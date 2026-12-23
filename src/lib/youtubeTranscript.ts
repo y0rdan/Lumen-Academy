@@ -172,6 +172,16 @@ export function parseXmlTranscript(xml: string): string {
   return parts.join(' ')
 }
 
+export function parseVttTranscript(vtt: string): string {
+  const parts: string[] = []
+  for (const line of vtt.replace(/\r/g, '').split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed || /^WEBVTT\b/i.test(trimmed) || /^\d+$/.test(trimmed) || /^\d{2}:/.test(trimmed)) continue
+    parts.push(trimmed.replace(/<[^>]+>/g, ' '))
+  }
+  return parts.join(' ')
+}
+
 export function normalizeTrackLanguage(code: string): string {
   const base = languageBase(code)
   return base || code.toLowerCase()

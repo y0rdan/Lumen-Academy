@@ -54,6 +54,7 @@ export interface DeckRecord {
   language: 'en' | 'es'
   source: string
   sourceLabel: string
+  cert: string
   demo: boolean
   createdAt: string
   cards: Card[]
@@ -517,7 +518,7 @@ export class D1Store implements AppStore {
   async listDecks(userId: string): Promise<DeckRecord[]> {
     const decks = await this.db
       .prepare(
-        'SELECT id, user_id, title, description, language, source, source_label, demo, created_at, study_guide, exam_questions FROM decks WHERE user_id = ? ORDER BY created_at DESC',
+        'SELECT id, user_id, title, description, language, source, source_label, cert, demo, created_at, study_guide, exam_questions FROM decks WHERE user_id = ? ORDER BY created_at DESC',
       )
       .bind(userId)
       .all<DeckRow>()
@@ -531,7 +532,7 @@ export class D1Store implements AppStore {
   async getDeck(userId: string, id: string): Promise<DeckRecord | null> {
     const row = await this.db
       .prepare(
-        'SELECT id, user_id, title, description, language, source, source_label, demo, created_at, study_guide, exam_questions FROM decks WHERE id = ? AND user_id = ?',
+        'SELECT id, user_id, title, description, language, source, source_label, cert, demo, created_at, study_guide, exam_questions FROM decks WHERE id = ? AND user_id = ?',
       )
       .bind(id, userId)
       .first<DeckRow>()
@@ -753,7 +754,7 @@ export class D1Store implements AppStore {
     if (replace) {
       await this.db
         .prepare(
-          `UPDATE decks SET title = ?, description = ?, language = ?, source = ?, source_label = ?, demo = ?, study_guide = ?, exam_questions = ? WHERE id = ? AND user_id = ?`,
+          `UPDATE decks SET title = ?, description = ?, language = ?, source = ?, source_label = ?, cert = ?, demo = ?, study_guide = ?, exam_questions = ? WHERE id = ? AND user_id = ?`,
         )
         .bind(
           deck.title,
@@ -761,6 +762,7 @@ export class D1Store implements AppStore {
           deck.language,
           deck.source,
           deck.sourceLabel,
+          deck.cert || '',
           deck.demo ? 1 : 0,
           deck.studyGuide ? JSON.stringify(deck.studyGuide) : null,
           JSON.stringify(deck.examQuestions ?? []),
@@ -771,7 +773,7 @@ export class D1Store implements AppStore {
     } else {
       await this.db
         .prepare(
-          `INSERT INTO decks (id, user_id, title, description, language, source, source_label, demo, created_at, study_guide, exam_questions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO decks (id, user_id, title, description, language, source, source_label, cert, demo, created_at, study_guide, exam_questions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           deck.id,
@@ -781,6 +783,7 @@ export class D1Store implements AppStore {
           deck.language,
           deck.source,
           deck.sourceLabel,
+          deck.cert || '',
           deck.demo ? 1 : 0,
           deck.createdAt,
           deck.studyGuide ? JSON.stringify(deck.studyGuide) : null,
@@ -876,6 +879,7 @@ type DeckRow = {
   language: string
   source: string
   source_label: string
+  cert?: string | null
   demo: number
   created_at: string
   study_guide?: string | null
@@ -927,6 +931,7 @@ function deckFromRows(row: DeckRow, cards: CardRow[]): DeckRecord {
     language: row.language === 'es' ? 'es' : 'en',
     source: row.source,
     sourceLabel: row.source_label,
+    cert: row.cert ?? '',
     demo: Boolean(row.demo),
     createdAt: row.created_at,
     examQuestions: parseExamQuestions(parseJson(row.exam_questions)),

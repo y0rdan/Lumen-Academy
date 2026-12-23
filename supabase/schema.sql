@@ -1,4 +1,4 @@
--- Lumen study decks. Run this in the Supabase SQL editor.
+-- Aegis Academy study decks. Run this in the Supabase SQL editor.
 -- The app talks to profiles, decks, cards, and quiz_attempts.
 -- reviews, usage_events, subscriptions, and stripe_events are the
 -- billing and audit tables. Row level security is on for every public
@@ -40,6 +40,7 @@ create table if not exists public.decks (
   language text not null check (language in ('en', 'es')),
   source text not null check (source in ('starter', 'notes', 'pdf', 'txt', 'youtube')),
   source_label text not null default '',
+  cert text not null default '',
   is_starter boolean not null default false,
   is_demo boolean not null default false,
   created_at timestamptz not null default now()

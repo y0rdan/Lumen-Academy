@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Field, fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
 import { SAMPLE_NOTES_EN, SAMPLE_NOTES_ES } from '../data/samples'
 import { t, type MessageKey } from '../i18n'
-import { fetchHealth, fetchYoutubeTranscript, generateDeck } from '../lib/clientApi'
+import { fetchHealth, generateDeck } from '../lib/clientApi'
 import { cx } from '../lib/cx'
 import { todayISO } from '../lib/dates'
 import { uid } from '../lib/ids'
@@ -15,7 +15,7 @@ import type { Deck, DeckSource, ExamQuestion, Locale, StudyGuide } from '../type
 import type { GenerateFailure, GenerateSuccess } from '../lib/generate'
 import { buildStudyPack } from '../lib/studyPack'
 
-type SourceTab = 'notes' | 'file' | 'youtube'
+type SourceTab = 'notes' | 'file'
 
 interface DraftCard {
   key: string
@@ -57,18 +57,16 @@ function errorKey(error: GenerateFailure['error']): MessageKey {
 export function CreateDeck() {
   const app = useApp()
   const navigate = useNavigate()
+  const [examName, setExamName] = useState('')
   const [tab, setTab] = useState<SourceTab>('notes')
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
-  const [youtubeUrl, setYoutubeUrl] = useState('')
-  const [captions, setCaptions] = useState('')
   const [fileName, setFileName] = useState('')
   const [fileText, setFileText] = useState('')
   const [fileKind, setFileKind] = useState<'pdf' | 'txt'>('txt')
   const [dragging, setDragging] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [fetchingCaptions, setFetchingCaptions] = useState(false)
   const [error, setError] = useState<MessageKey | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [health, setHealth] = useState<'local' | 'model' | 'offline'>('local')
@@ -122,34 +120,17 @@ export function CreateDeck() {
 
   const generate = async () => {
     setError(null)
-    const sourceType: DeckSource = tab === 'notes' ? 'notes' : tab === 'file' ? fileKind : 'youtube'
-    let text = tab === 'notes' ? notes : tab === 'file' ? fileText : captions
+    const sourceType: DeckSource = tab === 'notes' ? 'notes' : fileKind
+    let text = tab === 'notes' ? notes : fileText
     let nextTitle = title.trim()
-    if (tab === 'youtube' && !text.trim()) {
-      setFetchingCaptions(true)
-      const transcript = await fetchYoutubeTranscript(youtubeUrl, app.locale)
-      setFetchingCaptions(false)
-      if (!transcript.ok) {
-        setDraft(null)
-        if (transcript.error === 'sign_in_required') app.openAuth('signin')
-        setError(transcript.error === 'bad_url' ? 'errorUrl' : transcript.error === 'rate_limited' ? 'errorRate' : transcript.error === 'sign_in_required' ? 'signInForModel' : 'captionsMissing')
-        return
-      }
-      text = transcript.text
-      setCaptions(transcript.text)
-      if (!nextTitle && transcript.title) {
-        nextTitle = transcript.title
-        setTitle(transcript.title)
-      }
-    }
     setBusy(true)
     const result = await generateDeck(
       {
         sourceType,
         text,
-        youtubeUrl: tab === 'youtube' ? youtubeUrl : undefined,
         title: nextTitle || undefined,
         language: app.locale,
+        cert: examName.trim(),
       },
       app.plan,
     )
@@ -191,6 +172,7 @@ export function CreateDeck() {
       language: draft.language,
       source: draft.source,
       sourceLabel: draft.sourceLabel,
+      cert: examName.trim(),
       demo: draft.demo,
       createdAt: new Date().toISOString(),
       cards: cards.map((card) => ({
@@ -228,7 +210,6 @@ export function CreateDeck() {
           [
             ['notes', 'tabNotes', 'tabNotesHint'],
             ['file', 'tabFile', 'tabFileHint'],
-            ['youtube', 'tabVideo', 'tabVideoHint'],
           ] as const
         ).map(([id, label, hint]) => (
           <button
@@ -256,6 +237,15 @@ export function CreateDeck() {
           value={title}
           placeholder={t(app.locale, 'titlePlaceholder')}
           onChange={(event) => setTitle(event.target.value)}
+        />
+      </Field>
+
+      <Field label={t(app.locale, 'examNameLabel')} hint={t(app.locale, 'examNameHint')}>
+        <input
+          className={fieldClass}
+          value={examName}
+          placeholder={t(app.locale, 'examNamePlaceholder')}
+          onChange={(event) => setExamName(event.target.value)}
         />
       </Field>
 
@@ -335,37 +325,14 @@ export function CreateDeck() {
         </div>
       ) : null}
 
-      {tab === 'youtube' ? (
-        <div className="space-y-4">
-          <Field label={t(app.locale, 'youtubeLabel')}>
-            <input
-              className={fieldClass}
-              inputMode="url"
-              placeholder={t(app.locale, 'youtubePlaceholder')}
-              value={youtubeUrl}
-              onChange={(event) => setYoutubeUrl(event.target.value)}
-            />
-          </Field>
-          <Field label={t(app.locale, 'captionsLabel')} hint={t(app.locale, 'tabVideoHint')}>
-            <textarea
-              className={cx(fieldClass, 'min-h-36 resize-y')}
-              placeholder={t(app.locale, 'captionsPlaceholder')}
-              value={captions}
-              onChange={(event) => setCaptions(event.target.value)}
-            />
-          </Field>
-        </div>
-      ) : null}
-
       {error ? (
         <p role="alert" className="rounded-2xl bg-rose px-4 py-3 text-sm font-medium text-ember-deep">
           {t(app.locale, error)}
         </p>
       ) : null}
 
-      {fetchingCaptions ? <p className="text-sm font-semibold text-muted">{t(app.locale, 'fetchingCaptions')}</p> : null}
-      <button type="button" className={primaryBtn} onClick={() => void generate()} disabled={busy || extracting || fetchingCaptions}>
-        {fetchingCaptions ? t(app.locale, 'fetchingCaptions') : busy ? t(app.locale, 'generating') : t(app.locale, 'generate')}
+      <button type="button" className={primaryBtn} onClick={() => void generate()} disabled={busy || extracting}>
+        {busy ? t(app.locale, 'generating') : t(app.locale, 'generate')}
       </button>
 
       {draft ? (

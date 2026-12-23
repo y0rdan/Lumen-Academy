@@ -67,6 +67,7 @@ export function TestDeckCreate() {
       cards,
       examQuestions: questions,
       studyGuide: null,
+cert: sources.find((deck) => deck.id === selected[0])?.cert ?? '',
     }
     const saved = await app.addDeck(deck)
     if (saved === 'limit') {

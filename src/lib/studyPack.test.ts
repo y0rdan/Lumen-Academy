@@ -23,7 +23,7 @@ describe('local study guide and exam extractor', () => {
     expect(result.studyGuide.summary.length).toBeGreaterThan(20)
     expect(result.studyGuide.sections.length).toBeGreaterThan(0)
     const blob = JSON.stringify(result.studyGuide)
-    expect(blob.toLowerCase()).toContain('synapse')
+    expect(blob.toLowerCase()).toMatch(/phishing|firewall|confidentiality/)
     expect(result.studyGuide.sections.some((section) => section.takeaways.length > 0)).toBe(true)
     expect(result.studyGuide.sections.some((section) => section.terms.length > 0)).toBe(true)
     expect(result.studyGuide.sections.some((section) => section.examTips.length > 0)).toBe(true)

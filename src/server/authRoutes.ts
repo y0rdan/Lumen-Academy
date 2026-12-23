@@ -2,7 +2,7 @@ import { hashPassword, hmacHex, PBKDF2_LEGACY, PBKDF2_TARGET, randomId, randomTo
 import type { ApiEnv } from './guards'
 import { clearSessionCookie, clientIp, cookieSecure, isProduction, json, readCookie, SESSION_COOKIE, sessionSecret, verifySessionToken } from './http'
 import { issueSessionCookie, readUser, slideSession } from './session'
-import type { AppStore } from './store'
+import type { AppStore, UserRecord } from './store'
 
 export interface AuthLimits {
   auth?: number
@@ -35,8 +35,8 @@ async function sendResetEmail(
   to: string,
   link: string,
 ): Promise<boolean> {
-  const subject = 'Reset your Lumen password'
-  const text = `Reset your Lumen password: ${link}\n\nThis link expires in one hour. If you did not ask for it, you can ignore this email.`
+  const subject = 'Reset your Aegis Academy password'
+  const text = `Reset your Aegis Academy password: ${link}\n\nThis link expires in one hour. If you did not ask for it, you can ignore this email.`
   if (env.RESEND_API_KEY?.trim()) {
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
@@ -45,7 +45,7 @@ async function sendResetEmail(
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        from: env.EMAIL_FROM?.trim() || 'Lumen <noreply@lumen.study>',
+        from: env.EMAIL_FROM?.trim() || 'Aegis Academy <noreply@aegis-academy.study>',
         to: [to],
         subject,
         text,
@@ -212,9 +212,9 @@ export async function handleAuthRoutes(
           }
         }
         if (!sent && !isProduction(env)) {
-          log(`[lumen] password reset token for ${email} (dev/test, no email provider): ${token}`)
+          log(`[aegis-academy] password reset token for ${email} (dev/test, no email provider): ${token}`)
         } else if (!sent) {
-          log('[lumen] password reset requested but no email provider is configured')
+          log('[aegis-academy] password reset requested but no email provider is configured')
         }
       }
     }
@@ -257,6 +257,38 @@ export async function handleAuthRoutes(
       decks,
       progress,
     })
+  }
+
+  if (pathname === '/api/account' && request.method === 'PATCH') {
+    const user = await readUser(request, env, store, now)
+    if (!user) return json({ ok: false, error: 'unauthorized' }, 401)
+    const body = await readJson(request)
+    const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : ''
+    const valid = await verifyPassword(currentPassword, user.passwordHash, user.passwordSalt, user.passwordIterations || PBKDF2_LEGACY)
+    if (!valid) return json({ ok: false, error: 'invalid_credentials' }, 401)
+
+    const emailValue = typeof body?.email === 'string' ? normalizeEmail(body.email) : null
+    if (typeof body?.email === 'string' && !emailValue) return json({ ok: false, error: 'invalid_email' }, 400)
+    if (emailValue && emailValue !== user.email) {
+      const existing = await store.findUserByEmail(emailValue)
+      if (existing) return json({ ok: false, error: 'email_taken' }, 409)
+    }
+
+    const patch: Partial<UserRecord> = {
+      email: emailValue || user.email,
+      updatedAt: new Date(now).toISOString(),
+    }
+    if (typeof body?.password === 'string' && body.password.length > 0) {
+      const weak = passwordError(body.password)
+      if (weak) return json({ ok: false, error: weak }, 400)
+      const hashed = await hashPassword(String(body.password))
+      patch.passwordHash = hashed.hash
+      patch.passwordSalt = hashed.salt
+      patch.passwordIterations = hashed.iterations
+    }
+    await store.updateUser(user.id, patch)
+    const updated = await store.findUserById(user.id)
+    return json({ ok: true, user: publicUser(updated ?? { ...user, ...patch }) })
   }
 
   if (pathname === '/api/account' && request.method === 'DELETE') {

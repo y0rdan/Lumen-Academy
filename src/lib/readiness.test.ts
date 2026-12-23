@@ -83,4 +83,21 @@ describe('readiness score', () => {
     expect(quizzesOnly.coverage).toBe(0)
     expect(quizzesOnly.status).toBe('not_ready')
   })
+
+  it('clamps invalid counts and never reports coverage above 100', () => {
+    const result = calculateReadiness({
+      examAttempts: [{
+        correct: 20,
+        total: 10,
+        createdAt: '2026-12-18T00:00:00.000Z',
+        topicStats: [{ topic: 'Cells', correct: 50, total: 10 }],
+      }],
+      bankTopics: ['Cells'],
+      missedOpen: 0,
+      missedCleared: 0,
+    })
+    expect(result.accuracy).toBe(100)
+    expect(result.coverage).toBe(100)
+    expect(result.weakAreas).toEqual([])
+  })
 })

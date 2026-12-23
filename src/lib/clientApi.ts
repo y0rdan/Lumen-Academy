@@ -23,7 +23,11 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
         return { ok: false, error: 'sign_in_required' }
       }
     }
-    if (response.status === 429) return { ok: false, error: 'rate_limited' }
+    if (response.status === 429) {
+      const local = await buildGeneration(input)
+      if (local.ok) return local
+      return { ok: false, error: 'rate_limited' }
+    }
     if (response.status === 413 || response.status === 503) {
       const data = (await response.json().catch(() => null)) as GenerateFailure | null
       if (data?.ok === false && (data.error === 'too_long' || data.error === 'disabled')) return data
@@ -62,18 +66,16 @@ export async function fetchHealth(): Promise<{
   online: boolean
   llmConfigured: boolean
   billingEnabled: boolean
-  previewProToggle: boolean
 }> {
-  const offline = { online: false, llmConfigured: false, billingEnabled: false, previewProToggle: false }
+  const offline = { online: false, llmConfigured: false, billingEnabled: false }
   try {
     const response = await fetch(apiUrl('/api/health'), { credentials: 'same-origin' })
     if (!response.ok) return offline
-    const data = (await response.json()) as { llmConfigured?: boolean; billingEnabled?: boolean; previewProToggle?: boolean }
+    const data = (await response.json()) as { llmConfigured?: boolean; billingEnabled?: boolean }
     return {
       online: true,
       llmConfigured: Boolean(data.llmConfigured),
       billingEnabled: Boolean(data.billingEnabled),
-      previewProToggle: Boolean(data.previewProToggle),
     }
   } catch {
     return offline
