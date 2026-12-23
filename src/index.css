@@ -72,6 +72,136 @@ video {
   max-width: 100%;
 }
 
+.mobile-bottom-nav {
+  display: none;
+}
+
+.dashboard-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.dashboard-layout > * {
+  margin-top: 0;
+}
+
+.dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.arc-metric {
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 1.125rem;
+  background: var(--color-card);
+  padding: 0.75rem 0.65rem 0.65rem;
+  text-align: center;
+}
+
+.arc-metric-label {
+  min-height: 2.25rem;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.arc-metric-gauge {
+  position: relative;
+  width: 100%;
+  max-width: 160px;
+  margin: -0.15rem auto -0.25rem;
+}
+
+.arc-metric-gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.arc-metric-track,
+.arc-metric-progress {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.arc-metric-track,
+.arc-metric-tick {
+  stroke: var(--color-line);
+}
+
+.arc-metric-primary .arc-metric-progress {
+  stroke: var(--color-ember);
+}
+
+.arc-metric-pine .arc-metric-progress {
+  stroke: var(--color-pine);
+}
+
+.arc-metric-ember .arc-metric-progress {
+  stroke: var(--color-gold);
+}
+
+.arc-metric-tick {
+  stroke-width: 1;
+}
+
+.arc-metric-value {
+  position: absolute;
+  right: 0;
+  bottom: 0.25rem;
+  left: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1;
+}
+
+.arc-metric-detail {
+  min-height: 2.25rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.dashboard-mode {
+  display: flex;
+  min-height: 4.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  background: var(--color-card);
+  text-align: center;
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.dashboard-mode:hover {
+  border-color: var(--color-ember);
+  background: var(--color-rose);
+  transform: translateY(-1px);
+}
+
+.dashboard-mode span {
+  color: var(--color-ember);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.dashboard-mode strong {
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-drawer {
     transition: none;
