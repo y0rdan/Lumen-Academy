@@ -1,7 +1,7 @@
 import { hmacHex, timingSafeEqual } from './crypto'
 import type { ApiEnv } from './guards'
 
-export const SESSION_COOKIE = 'aegis-academy_session'
+export const SESSION_COOKIE = 'lumen-academy_session'
 export const SESSION_TTL_SEC = 60 * 60 * 24 * 30
 export const HSTS = 'max-age=31536000; includeSubDomains'
 
@@ -40,7 +40,7 @@ export function sessionSecret(env: ApiEnv): string | null {
   const secret = env.SESSION_SECRET?.trim()
   if (secret) return secret
   if (isProduction(env)) return null
-  return 'aegis-academy-dev-session-secret'
+  return 'lumen-academy-dev-session-secret'
 }
 
 export function cookieSecure(request: Request, env: ApiEnv): boolean {

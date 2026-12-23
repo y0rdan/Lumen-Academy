@@ -6,7 +6,7 @@ describe('YouTube transcript endpoint', () => {
   it('disables transcript fetching while YouTube support is hidden', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://aegis-academy.test/api/youtube/transcript', {
+      new Request('http://lumen-academy.test/api/youtube/transcript', {
         method: 'POST',
         body: JSON.stringify({
           url: 'https://www.youtube.com/watch?v=k7jcXFceKSY',

@@ -34,9 +34,9 @@ describe('account auth', () => {
   it('signs up, reads the session, logs out, and rejects a bad password', async () => {
     const store = new MemoryStore()
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'Ada@Example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'Ada@Example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => 1_700_000_000_000 },
@@ -46,16 +46,16 @@ describe('account auth', () => {
     expect(created.user.email).toBe('ada@example.com')
     expect(created.user.plan).toBe('free')
     const cookie = cookiePair(signup)
-    expect(cookie.startsWith('aegis-academy_session=')).toBe(true)
+    expect(cookie.startsWith('lumen-academy_session=')).toBe(true)
     expect(signup.headers.get('set-cookie')).toContain('HttpOnly')
     expect(signup.headers.get('set-cookie')).toContain('SameSite=Lax')
     expect(signup.headers.get('set-cookie')?.includes('Secure')).toBe(false)
 
-    const me = await handleApi(new Request('http://aegis-academy.test/api/auth/me', { headers: { cookie } }), {}, { store, now: () => 1_700_000_000_000 })
+    const me = await handleApi(new Request('http://lumen-academy.test/api/auth/me', { headers: { cookie } }), {}, { store, now: () => 1_700_000_000_000 })
     expect(await me.json()).toMatchObject({ user: { email: 'ada@example.com' } })
 
     const bad = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/login', {
+      new Request('http://lumen-academy.test/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: 'ada@example.com', password: 'nope-pass-9' }),
       }),
@@ -65,12 +65,12 @@ describe('account auth', () => {
     expect(bad.status).toBe(401)
 
     const logout = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/logout', { method: 'POST', headers: { cookie } }),
+      new Request('http://lumen-academy.test/api/auth/logout', { method: 'POST', headers: { cookie } }),
       {},
       { store, now: () => 1_700_000_000_000 },
     )
     expect(logout.status).toBe(200)
-    const after = await handleApi(new Request('http://aegis-academy.test/api/auth/me', { headers: { cookie } }), {}, { store, now: () => 1_700_000_000_000 })
+    const after = await handleApi(new Request('http://lumen-academy.test/api/auth/me', { headers: { cookie } }), {}, { store, now: () => 1_700_000_000_000 })
     expect(await after.json()).toMatchObject({ user: null })
   })
 
@@ -78,22 +78,22 @@ describe('account auth', () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => now },
     )
     const cookie = cookiePair(signup)
     const updated = await handleApi(
-      new Request('http://aegis-academy.test/api/account', {
+      new Request('http://lumen-academy.test/api/account', {
         method: 'PATCH',
         headers: { cookie, 'content-type': 'application/json' },
         body: JSON.stringify({
           email: 'ada.updated@example.com',
-          password: 'new-aegis-pass-2',
-          currentPassword: 'aegis-academy-pass-1',
+          password: 'new-lumen-pass-2',
+          currentPassword: 'lumen-academy-pass-1',
         }),
       }),
       {},
@@ -103,9 +103,9 @@ describe('account auth', () => {
     expect(await updated.json()).toMatchObject({ ok: true, user: { email: 'ada.updated@example.com' } })
 
     const login = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/login', {
+      new Request('http://lumen-academy.test/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada.updated@example.com', password: 'new-aegis-pass-2' }),
+        body: JSON.stringify({ email: 'ada.updated@example.com', password: 'new-lumen-pass-2' }),
       }),
       {},
       { store, now: () => now },
@@ -117,15 +117,15 @@ describe('account auth', () => {
     const store = new MemoryStore()
     const logs: string[] = []
     await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => 1_700_000_000_000, log: (message) => logs.push(message) },
     )
     const request = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/reset/request', {
+      new Request('http://lumen-academy.test/api/auth/reset/request', {
         method: 'POST',
         body: JSON.stringify({ email: 'ada@example.com' }),
       }),
@@ -138,7 +138,7 @@ describe('account auth', () => {
     const token = line.split(': ').at(-1) ?? ''
     expect(token.length).toBeGreaterThan(20)
     const confirm = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/reset/confirm', {
+      new Request('http://lumen-academy.test/api/auth/reset/confirm', {
         method: 'POST',
         body: JSON.stringify({ token, password: 'newer-pass-2' }),
       }),
@@ -148,7 +148,7 @@ describe('account auth', () => {
     expect(confirm.status).toBe(200)
     const cookie = cookiePair(confirm)
     const login = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/login', {
+      new Request('http://lumen-academy.test/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: 'ada@example.com', password: 'newer-pass-2' }),
       }),
@@ -156,9 +156,9 @@ describe('account auth', () => {
       { store, now: () => 1_700_000_100_000 },
     )
     expect(login.status).toBe(200)
-    expect(cookie.startsWith('aegis-academy_session=')).toBe(true)
+    expect(cookie.startsWith('lumen-academy_session=')).toBe(true)
     const replay = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/reset/confirm', {
+      new Request('http://lumen-academy.test/api/auth/reset/confirm', {
         method: 'POST',
         body: JSON.stringify({ token, password: 'third-pass-3' }),
       }),
@@ -172,7 +172,7 @@ describe('account auth', () => {
     const store = new MemoryStore()
     const call = (index: number) =>
       handleApi(
-        new Request('http://aegis-academy.test/api/auth/login', {
+        new Request('http://lumen-academy.test/api/auth/login', {
           method: 'POST',
           headers: { 'cf-connecting-ip': '203.0.113.9' },
           body: JSON.stringify({ email: 'ada@example.com', password: `wrong-pass-${index}` }),
@@ -194,9 +194,9 @@ describe('deck isolation', () => {
     const now = 1_700_000_000_000
     const signup = (email: string) =>
       handleApi(
-        new Request('http://aegis-academy.test/api/auth/signup', {
+        new Request('http://lumen-academy.test/api/auth/signup', {
           method: 'POST',
-          body: JSON.stringify({ email, password: 'aegis-academy-pass-1' }),
+          body: JSON.stringify({ email, password: 'lumen-academy-pass-1' }),
         }),
         {},
         { store, now: () => now },
@@ -204,7 +204,7 @@ describe('deck isolation', () => {
     const ada = cookiePair(await signup('ada@example.com'))
     const bea = cookiePair(await signup('bea@example.com'))
     const created = await handleApi(
-      new Request('http://aegis-academy.test/api/decks', {
+      new Request('http://lumen-academy.test/api/decks', {
         method: 'POST',
         headers: { cookie: ada },
         body: JSON.stringify({
@@ -219,17 +219,17 @@ describe('deck isolation', () => {
       { store, now: () => now },
     )
     expect(created.status).toBe(201)
-    const hidden = await handleApi(new Request('http://aegis-academy.test/api/decks/deck-ada', { headers: { cookie: bea } }), {}, { store, now: () => now })
+    const hidden = await handleApi(new Request('http://lumen-academy.test/api/decks/deck-ada', { headers: { cookie: bea } }), {}, { store, now: () => now })
     expect(hidden.status).toBe(404)
-    const list = await handleApi(new Request('http://aegis-academy.test/api/decks', { headers: { cookie: bea } }), {}, { store, now: () => now })
+    const list = await handleApi(new Request('http://lumen-academy.test/api/decks', { headers: { cookie: bea } }), {}, { store, now: () => now })
     expect(await list.json()).toMatchObject({ decks: [] })
     const removed = await handleApi(
-      new Request('http://aegis-academy.test/api/decks/deck-ada', { method: 'DELETE', headers: { cookie: bea } }),
+      new Request('http://lumen-academy.test/api/decks/deck-ada', { method: 'DELETE', headers: { cookie: bea } }),
       {},
       { store, now: () => now },
     )
     expect(removed.status).toBe(404)
-    const still = await handleApi(new Request('http://aegis-academy.test/api/decks/deck-ada', { headers: { cookie: ada } }), {}, { store, now: () => now })
+    const still = await handleApi(new Request('http://lumen-academy.test/api/decks/deck-ada', { headers: { cookie: ada } }), {}, { store, now: () => now })
     expect(still.status).toBe(200)
   })
 })
@@ -238,15 +238,15 @@ describe('billing', () => {
   it('says billing is not enabled when Stripe is not configured', async () => {
     const store = new MemoryStore()
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store },
     )
     const response = await handleApi(
-      new Request('http://aegis-academy.test/api/billing/checkout', {
+      new Request('http://lumen-academy.test/api/billing/checkout', {
         method: 'POST',
         headers: { cookie: cookiePair(signup) },
         body: JSON.stringify({ priceId: 'monthly' }),
@@ -262,9 +262,9 @@ describe('billing', () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => now },
@@ -278,7 +278,7 @@ describe('billing', () => {
         return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/test' }), { status: 200 })
       })
     const response = await handleApi(
-      new Request('http://aegis-academy.test/api/billing/checkout', {
+      new Request('http://lumen-academy.test/api/billing/checkout', {
         method: 'POST',
         headers: { cookie: cookiePair(signup) },
         body: JSON.stringify({ priceId: 'semester' }),
@@ -297,9 +297,9 @@ describe('billing', () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => now },
@@ -312,7 +312,7 @@ describe('billing', () => {
     })
     const header = await stripeHeader('whsec_liveish', payload, now / 1000)
     const webhook = await handleApi(
-      new Request('http://aegis-academy.test/api/stripe/webhook', {
+      new Request('http://lumen-academy.test/api/stripe/webhook', {
         method: 'POST',
         headers: { 'stripe-signature': header },
         body: payload,
@@ -322,7 +322,7 @@ describe('billing', () => {
     )
     expect(await webhook.json()).toMatchObject({ ok: true, duplicate: false })
     const session = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/me', { headers: { cookie: cookiePair(signup) } }),
+      new Request('http://lumen-academy.test/api/auth/me', { headers: { cookie: cookiePair(signup) } }),
       {},
       { store, now: () => now },
     )
@@ -333,9 +333,9 @@ describe('billing', () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
     const signup = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/signup', {
+      new Request('http://lumen-academy.test/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+        body: JSON.stringify({ email: 'ada@example.com', password: 'lumen-academy-pass-1' }),
       }),
       {},
       { store, now: () => now },
@@ -349,7 +349,7 @@ describe('billing', () => {
     const header = await stripeHeader('whsec_liveish', payload, now / 1000)
     const call = () =>
       handleApi(
-        new Request('http://aegis-academy.test/api/billing/webhook', {
+        new Request('http://lumen-academy.test/api/billing/webhook', {
           method: 'POST',
           headers: { 'stripe-signature': header },
           body: payload,
@@ -362,13 +362,13 @@ describe('billing', () => {
     expect(await first.json()).toMatchObject({ ok: true, duplicate: false, charged: false })
     expect(await second.json()).toMatchObject({ duplicate: true, charged: false })
     const session = await handleApi(
-      new Request('http://aegis-academy.test/api/auth/me', { headers: { cookie: cookiePair(signup) } }),
+      new Request('http://lumen-academy.test/api/auth/me', { headers: { cookie: cookiePair(signup) } }),
       {},
       { store, now: () => now },
     )
     expect(await session.json()).toMatchObject({ user: { plan: 'pro', planStatus: 'active' } })
     const bad = await handleApi(
-      new Request('http://aegis-academy.test/api/billing/webhook', { method: 'POST', body: payload }),
+      new Request('http://lumen-academy.test/api/billing/webhook', { method: 'POST', body: payload }),
       { STRIPE_WEBHOOK_SECRET: 'whsec_liveish' },
       { store, now: () => now },
     )
@@ -382,7 +382,7 @@ describe('generation hardening', () => {
     const body = JSON.stringify({ sourceType: 'notes', language: 'en', text: 'Synapse: A junction.\n\nAxon: A fiber.\n\nWhat is myelin?\nAn insulating sheath.' })
     const call = () =>
       handleApi(
-        new Request('http://aegis-academy.test/api/generate', {
+        new Request('http://lumen-academy.test/api/generate', {
           method: 'POST',
           headers: { 'cf-connecting-ip': '203.0.113.10' },
           body,
@@ -421,7 +421,7 @@ describe('generation hardening', () => {
       )
     })
     const response = await handleApi(
-      new Request('http://aegis-academy.test/api/generate', {
+      new Request('http://lumen-academy.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(16_000), title: 'Long' }),
       }),
@@ -442,7 +442,7 @@ describe('generation hardening', () => {
   })
 
   it('adds security headers', async () => {
-    const response = await handleApi(new Request('http://aegis-academy.test/api/health'), {}, { store: new MemoryStore() })
+    const response = await handleApi(new Request('http://lumen-academy.test/api/health'), {}, { store: new MemoryStore() })
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(response.headers.get('x-frame-options')).toBe('DENY')
     expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')

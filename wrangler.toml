@@ -1,4 +1,4 @@
-name = "aegis-academy"
+name = "lumen-academy"
 preview_urls = false
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
@@ -17,7 +17,7 @@ run_worker_first = true
 
 [vars]
 APP_ENV = "production"
-APP_URL = "https://aegis-academy.yordan-borges.workers.dev"
+APP_URL = "https://lumen-academy.yordan-borges.workers.dev"
 DISABLE_GENERATION = "false"
 LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 LLM_MODEL = "deepseek/deepseek-v4.1-flash"
@@ -27,7 +27,7 @@ LLM_MODEL = "deepseek/deepseek-v4.1-flash"
 # Live D1. Apply migrations separately; this file does not migrate the database.
 [[d1_databases]]
 binding = "DB"
-database_name = "aegis-academy-db"
+database_name = "lumen-academy-db"
 database_id = "1c7832aa-9471-4030-8c2b-13101bb41de2"
 migrations_dir = "migrations"
 

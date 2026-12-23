@@ -8,7 +8,6 @@ import { toMissed } from '../lib/missed'
 import { calculateReadiness, readinessKey, type ReadinessResult } from '../lib/readiness'
 import { seededShuffle } from '../lib/seed'
 import { ensurePack } from '../lib/studyPack'
-import { CertBadge } from '../components/ui'
 import { useApp } from '../state/AppState'
 import type { ExamMode, ExamQuestion } from '../types'
 
@@ -191,7 +190,6 @@ export function ExamSimulator() {
         <p className="eyebrow">{t(app.locale, 'navExam')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="display">{deck.title}</h1>
-          <CertBadge code={deck.cert} />
         </div>
         {saved ? <p className="banner banner-ok">{t(app.locale, 'savedBanner')}</p> : null}
         <ReadinessPanel result={readiness} locale={app.locale} attempted={(app.progress.examAttempts ?? []).some((attempt) => attempt.deckId === deck.id) || app.progress.quizAttempts.some((attempt) => attempt.deckId === deck.id)} />

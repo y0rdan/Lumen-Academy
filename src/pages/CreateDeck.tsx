@@ -57,7 +57,6 @@ function errorKey(error: GenerateFailure['error']): MessageKey {
 export function CreateDeck() {
   const app = useApp()
   const navigate = useNavigate()
-  const [examName, setExamName] = useState('')
   const [tab, setTab] = useState<SourceTab>('notes')
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
@@ -130,7 +129,7 @@ export function CreateDeck() {
         text,
         title: nextTitle || undefined,
         language: app.locale,
-        cert: examName.trim(),
+        cert: '',
       },
       app.plan,
     )
@@ -172,7 +171,7 @@ export function CreateDeck() {
       language: draft.language,
       source: draft.source,
       sourceLabel: draft.sourceLabel,
-      cert: examName.trim(),
+      cert: '',
       demo: draft.demo,
       createdAt: new Date().toISOString(),
       cards: cards.map((card) => ({
@@ -237,15 +236,6 @@ export function CreateDeck() {
           value={title}
           placeholder={t(app.locale, 'titlePlaceholder')}
           onChange={(event) => setTitle(event.target.value)}
-        />
-      </Field>
-
-      <Field label={t(app.locale, 'examNameLabel')} hint={t(app.locale, 'examNameHint')}>
-        <input
-          className={fieldClass}
-          value={examName}
-          placeholder={t(app.locale, 'examNamePlaceholder')}
-          onChange={(event) => setExamName(event.target.value)}
         />
       </Field>
 

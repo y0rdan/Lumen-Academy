@@ -83,7 +83,7 @@ export function Layout() {
 
   useEffect(() => {
     document.documentElement.lang = app.locale === 'es' ? 'es' : 'en'
-    document.title = app.locale === 'es' ? 'Aegis Academy — Preparación para la certificación' : 'Aegis Academy — Certification Readiness'
+    document.title = app.locale === 'es' ? 'Lumen — Aprende, estudia y practica' : 'Lumen — Learn, study, and practice'
   }, [app.locale])
 
   useEffect(() => {
@@ -151,7 +151,7 @@ export function Layout() {
       <div className="grid min-h-screen place-items-center px-6">
         <div className="text-center">
           <Logo className="mx-auto h-12 w-12" />
-          <p className="wordmark mt-4 text-3xl">Aegis Academy</p>
+          <p className="wordmark mt-4 text-3xl">Lumen</p>
           <p className="mt-2 text-sm text-muted">{app.error ? t(app.locale, 'loadError') : t(app.locale, 'loading')}</p>
           {app.error ? (
             <button type="button" className="mt-4 text-sm font-semibold text-ember" onClick={app.reload}>
@@ -168,7 +168,7 @@ export function Layout() {
       <aside className={cx('sidebar sticky top-0 hidden h-dvh flex-col border-r border-line px-3 py-4 lg:flex', collapsed && 'w-auto px-2')} aria-label={t(app.locale, 'navLabel')}>
         <NavLink to="/" className={cx('flex min-h-11 items-center gap-2 rounded-2xl px-2', collapsed && 'justify-center px-0')} onClick={() => setMenuOpen(false)}>
           <Logo />
-          {collapsed ? <span className="sr-only">Aegis Academy</span> : <span className="wordmark text-[1.35rem]">Aegis Academy</span>}
+          {collapsed ? <span className="sr-only">Lumen</span> : <span className="wordmark text-[1.35rem]">Lumen</span>}
         </NavLink>
         <nav className="mt-4 min-h-0 flex-1 overflow-y-auto" data-testid="desktop-nav">
           {menu(collapsed)}
@@ -219,9 +219,9 @@ export function Layout() {
             {t(app.locale, 'skip')}
           </a>
           <div className="flex min-h-14 items-center gap-2 px-3 py-2">
-            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full" aria-label="Aegis Academy">
+            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full" aria-label="Lumen">
               <Logo />
-              <span className="wordmark text-lg">Aegis Academy</span>
+              <span className="wordmark text-lg">Lumen</span>
             </NavLink>
             <p id={titleId} className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
               {t(app.locale, pageKey(location.pathname))}
@@ -282,7 +282,7 @@ export function Layout() {
               className="nav-drawer absolute inset-y-0 right-0 flex flex-col bg-paper shadow-2xl"
             >
               <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-                <p className="flex items-center gap-2"><Logo className="h-8 w-8" /><span className="wordmark text-2xl">Aegis Academy</span></p>
+                <p className="flex items-center gap-2"><Logo className="h-8 w-8" /><span className="wordmark text-2xl">Lumen</span></p>
                 <button ref={closeRef} type="button" className="btn btn-secondary btn-compact" onClick={() => setMenuOpen(false)}>
                   <Icon name="close" />
                   {t(app.locale, 'menuClose')}

@@ -1,5 +1,5 @@
 {
-  "name": "aegis-academy",
+  "name": "lumen",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,12 +10,11 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "worker:dev": "wrangler dev",
-    "worker:check": "wrangler deploy --dry-run --outdir /tmp/aegis-academy-worker"
+    "worker:check": "wrangler deploy --dry-run --outdir /tmp/lumen-worker"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.2.8",
-    "@fontsource/jetbrains-mono": "^5.2.8",
-    "@fontsource/space-grotesk": "^5.2.8",
+    "@fontsource/fraunces": "^5.2.8",
+    "@fontsource/outfit": "^5.2.8",
     "@supabase/supabase-js": "^2.86.0",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.2.0",

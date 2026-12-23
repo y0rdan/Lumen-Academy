@@ -1,8 +1,7 @@
-# Aegis Academy
+# Lumen
 
-Certification readiness for cybersecurity exams. Aegis Academy is its own repository and Cloudflare Worker, separate from Lumen.
+General-purpose study and practice app for notes, PDFs, quizzes, flashcards, and review.
 
-Exam codes: CISSP, SY0-701, CySA+, Network+, CEH, SC-200, SC-300, SC-100, AZ-500, AWS-SEC, GOOGLE.
 
 ## Build
 
@@ -16,16 +15,16 @@ npm run build
 
 ## Deploy
 
-Do this from the repository root. `wrangler.toml` already points at the live `aegis-academy-db` database. Apply migrations before deploy. Nothing in this repo deploys automatically.
+Do this from the repository root. `wrangler.toml` already points at the live `lumen-academy-db` database. Apply migrations before deploy. Nothing in this repo deploys automatically.
 
 ```bash
-npx wrangler d1 create aegis-academy-db
+npx wrangler d1 create lumen-academy-db
 ```
 
-The committed `database_id` is the live `aegis-academy-db` id. Do not replace it with a placeholder.
+The committed `database_id` is the live `lumen-academy-db` id. Do not replace it with a placeholder.
 
 ```bash
-npx wrangler d1 migrations apply aegis-academy-db --remote
+npx wrangler d1 migrations apply lumen-academy-db --remote
 npx wrangler secret put Open_router_API
 npx wrangler secret put SESSION_SECRET
 npx wrangler deploy
@@ -35,18 +34,18 @@ Bindings in `wrangler.toml`:
 
 | Name | Value |
 | --- | --- |
-| Worker name | `aegis-academy` |
+| Worker name | `lumen-academy` |
 | `ASSETS` | `./dist` |
-| `DB` | D1 `aegis-academy-db` |
+| `DB` | D1 `lumen-academy-db` |
 | `LLM_API_URL` | `https://openrouter.ai/api/v1/chat/completions` |
 | `LLM_MODEL` | `openrouter/free` |
 | `APP_ENV` | `production` |
-| `APP_URL` | `https://aegis-academy.yordan-borges.workers.dev` |
+| `APP_URL` | `https://lumen-academy.yordan-borges.workers.dev` |
 | `ENABLE_PREVIEW_PRO_TOGGLE` | `false` |
 
 `APP_ENV=production` requires `SESSION_SECRET`. Stripe stays in test mode and is optional. Until `STRIPE_SECRET_KEY` and a price id are set, `/api/billing/*` returns 503 and does not charge. Optional secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_PRO_MONTHLY`, `STRIPE_PRICE_ID_PRO_ANNUAL`, `STRIPE_PRICE_ID_PRO_SEMESTER`. Use test keys only (`sk_test_...`). Do not put live keys in the repo.
 
-Guest storage uses `aegis-academy.snapshot.v1`. The session cookie is `aegis-academy_session`. The service worker cache is `aegis-academy-shell-v1`.
+Guest storage uses `lumen-academy.snapshot.v1`. The session cookie is `lumen-academy_session`. The service worker cache is `lumen-academy-shell-v1`.
 
 ## Local preview
 

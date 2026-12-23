@@ -1,17 +1,19 @@
 import { addDays } from '../lib/dates'
 import type { Card, Deck, ExamQuestion, Snapshot, StudyGuide } from '../types'
-export const SAMPLE_NOTES_EN = `CIA triad: Confidentiality, integrity, and availability.
-Phishing: A social engineering attack that tricks a user into revealing credentials.
-Firewall - A control that filters traffic between networks based on policy.
-Least privilege: Users receive only the access their role requires.
-What is MFA?
-Using two or more factors to prove identity.`
-export const SAMPLE_NOTES_ES = `Tríada CIA: Confidencialidad, integridad y disponibilidad.
-Phishing: Ataque de ingeniería social que engaña a alguien para revelar credenciales.
-Firewall - Control que filtra el tráfico entre redes según una política.
-Mínimo privilegio: Cada usuario recibe solo el acceso que su rol necesita.
-¿Qué es la MFA?
-Usar dos o más factores para demostrar la identidad.`
+export const SAMPLE_NOTES_EN = `Photosynthesis: Plants convert light energy, carbon dioxide, and water into glucose and oxygen.
+Chlorophyll: The pigment that absorbs light for photosynthesis.
+Cellular respiration: Cells break down glucose to release usable energy.
+What does ATP provide?
+Cells use ATP as a readily available source of energy.
+Where does photosynthesis occur?
+In the chloroplasts of plant cells.`
+export const SAMPLE_NOTES_ES = `Fotosíntesis: Las plantas convierten luz, dióxido de carbono y agua en glucosa y oxígeno.
+Clorofila: El pigmento que absorbe luz para la fotosíntesis.
+Respiración celular: Las células descomponen glucosa para liberar energía utilizable.
+¿Qué proporciona el ATP?
+El ATP es una fuente de energía disponible para las células.
+¿Dónde ocurre la fotosíntesis?
+En los cloroplastos de las células vegetales.`
 function card(
   id: string,
   front: string,
@@ -169,7 +171,7 @@ function securityDeck(today: string): Deck {
     language: 'en',
     source: 'starter',
     sourceLabel: 'Starter',
-    cert: 'SY0-701',
+    cert: '',
     demo: false,
     createdAt: '2026-12-01T15:00:00.000Z',
     cards: [

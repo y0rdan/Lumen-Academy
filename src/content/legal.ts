@@ -19,7 +19,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
       sections: [
         {
           heading: 'The service',
-          body: 'Aegis Academy turns notes you provide into an exam simulator, a study guide, missed-question drills, flashcards, and a review queue. You keep the rights to your notes. You give Aegis Academy permission to process that text so it can build study sets for you.',
+          body: 'Lumen turns notes you provide into an exam simulator, a study guide, missed-question drills, flashcards, and a review queue. You keep the rights to your notes. You give Lumen permission to process that text so it can build study sets for you.',
         },
         {
           heading: 'Accounts',
@@ -41,7 +41,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
       sections: [
         {
           heading: 'El servicio',
-          body: 'Aegis Academy convierte los apuntes que tú aportas en un simulador de examen, una guía de estudio, repasos de preguntas falladas, tarjetas y una cola de repaso. Conservas los derechos de tus apuntes. Autorizas a Aegis Academy a procesar ese texto para armar tus sets.',
+          body: 'Lumen convierte los apuntes que tú aportas en un simulador de examen, una guía de estudio, repasos de preguntas falladas, tarjetas y una cola de repaso. Conservas los derechos de tus apuntes. Autorizas a Lumen a procesar ese texto para armar tus sets.',
         },
         {
           heading: 'Cuentas',
@@ -73,7 +73,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Payments',
-          body: 'Stripe processes card payments when billing is enabled. Aegis Academy stores the Stripe customer and subscription ids, not your full card number.',
+          body: 'Stripe processes card payments when billing is enabled. Lumen stores the Stripe customer and subscription ids, not your full card number.',
         },
         {
           heading: 'Sharing',
@@ -99,7 +99,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Pagos',
-          body: 'Stripe procesa los pagos cuando la facturación está activa. Aegis Academy guarda los ids de cliente y suscripción de Stripe, no el número completo de tu tarjeta.',
+          body: 'Stripe procesa los pagos cuando la facturación está activa. Lumen guarda los ids de cliente y suscripción de Stripe, no el número completo de tu tarjeta.',
         },
         {
           heading: 'Cesión',
@@ -119,7 +119,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
       sections: [
         {
           heading: 'When billing is off',
-          body: 'If Stripe keys and price ids are not configured, Aegis Academy cannot create a Checkout session or charge a card.',
+          body: 'If Stripe keys and price ids are not configured, Lumen cannot create a Checkout session or charge a card.',
         },
         {
           heading: 'Subscriptions',
@@ -137,7 +137,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
       sections: [
         {
           heading: 'Cuando la facturación está apagada',
-          body: 'Si no hay claves ni precios de Stripe, Aegis Academy no puede crear una sesión de pago ni cobrar una tarjeta.',
+          body: 'Si no hay claves ni precios de Stripe, Lumen no puede crear una sesión de pago ni cobrar una tarjeta.',
         },
         {
           heading: 'Suscripciones',

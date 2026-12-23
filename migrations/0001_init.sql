@@ -1,6 +1,6 @@
--- Aegis Academy account, certification decks, exam simulator, and billing.
+-- Lumen account, certification decks, exam simulator, and billing.
 -- One migration so a fresh D1 database gets the full schema:
---   npx wrangler d1 migrations apply aegis-academy-db --remote
+--   npx wrangler d1 migrations apply lumen-academy-db --remote
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,

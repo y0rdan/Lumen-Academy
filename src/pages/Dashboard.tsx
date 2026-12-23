@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CertBadge, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
+import { Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t } from '../i18n'
 import { freeDeckUsage } from '../lib/limits'
 import { cx } from '../lib/cx'
@@ -116,7 +116,7 @@ export function Dashboard() {
   const questionOfDay = questionOptions.length > 0
     ? questionOptions[daySeed % questionOptions.length]
     : null
-  const qodKey = `aegis-academy:qod:${today}`
+  const qodKey = `lumen-academy:qod:${today}`
   const [qodPicked, setQodPicked] = useState<string | null>(() => {
     if (!questionOfDay) return null
     try {
@@ -304,9 +304,6 @@ function DeckCard({ deck, today }: { deck: Deck; today: string }) {
     <article className="deck-card flex flex-col rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
-            <CertBadge code={deck.cert} />
-          </div>
           <h3 className="mt-2 font-display text-3xl leading-tight">
             <Link to={`/deck/${deck.id}`} className="hover:text-ember">{deck.title}</Link>
           </h3>
