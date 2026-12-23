@@ -1,0 +1,53 @@
+name = "lumen"
+preview_urls = false
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# true, not ["/api/*"]. A path list lets the asset server answer pages
+# before the Worker, so those responses skip the HTTPS redirect, HSTS, and CSP.
+run_worker_first = true
+
+[vars]
+APP_ENV = "production"
+APP_URL = "https://lumen.yordan-borges.workers.dev"
+DISABLE_GENERATION = "false"
+ENABLE_PREVIEW_PRO_TOGGLE = "false"
+LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"
+LLM_MODEL = "recursive/flint-v1.1:free"
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+# Live D1. Apply migrations separately; this file does not migrate the database.
+[[d1_databases]]
+binding = "DB"
+database_name = "lumen-db"
+database_id = "b228dacd-e38c-4d14-9131-853e5f647f30"
+migrations_dir = "migrations"
+
+# Secrets (do not commit, and do not prefix them with VITE_):
+#   wrangler secret put LLM_API_KEY
+#   wrangler secret put Open_router_API
+#   wrangler secret put SESSION_SECRET
+#   wrangler secret put STRIPE_SECRET_KEY
+#   wrangler secret put STRIPE_WEBHOOK_SECRET
+#   wrangler secret put STRIPE_PRICE_ID_PRO_MONTHLY
+#   wrangler secret put STRIPE_PRICE_ID_PRO_ANNUAL
+#   wrangler secret put STRIPE_PRICE_ID_PRO_SEMESTER
+#   wrangler secret put RESEND_API_KEY
+#   wrangler secret put EMAIL_FROM
+#   wrangler secret put SMTP_WEBHOOK_URL
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# Without Stripe price ids, /api/billing/* returns "Billing not yet enabled in this preview" and never charges.
+# /api/checkout stays a non-charging compatibility placeholder.
+# Set DISABLE_GENERATION = "true" to make POST /api/generate return 503.
+# Set APP_ENV = "production" to require SESSION_SECRET, send Secure cookies, and hide the preview Pro toggle
+# unless ENABLE_PREVIEW_PRO_TOGGLE = "true".

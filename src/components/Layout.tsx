@@ -1,0 +1,355 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { t, type MessageKey } from '../i18n'
+import { addDays, todayISO, visibleStreak } from '../lib/dates'
+import { cx } from '../lib/cx'
+import { useApp } from '../state/AppState'
+import { AuthModal } from './AuthModal'
+import { UpgradeModal } from './UpgradeModal'
+import { FlameIcon, Logo } from './ui'
+
+type ItemId = 'create' | 'sets' | 'exam' | 'guide' | 'drills' | 'cards' | 'readiness' | 'test'
+
+const ICONS: Record<ItemId | 'menu' | 'close', string> = {
+  create: 'M12 5v14M5 12h14',
+  sets: 'M4 7h16M4 12h16M4 17h10',
+  exam: 'M7 3.5h10v17H7zM9.5 8h5M9.5 12h5M9.5 16h3',
+  guide: 'M6 4h8.5L18 7.5V20H6zM9 11h6M9 15h6',
+  drills: 'M12 3.5 14.2 8l4.8.6-3.5 3.3.9 4.8L12 14.6 7.6 16.7l.9-4.8L5 8.6 9.8 8z',
+  cards: 'M8 6h11v13H8zM5 9v11h11',
+  readiness: 'M4 19V5M4 19h16M8 15l3-4 3 2 4-6',
+  test: 'M7 3.5h10v17H7zM9.5 8h5M9.5 12h5',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6 6 18',
+}
+
+function Icon({ name }: { name: ItemId | 'menu' | 'close' }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICONS[name]} />
+    </svg>
+  )
+}
+
+function pageKey(pathname: string): MessageKey {
+  if (pathname.startsWith('/create')) return 'navCreate'
+  if (pathname === '/exam' || pathname.endsWith('/exam')) return 'navExam'
+  if (pathname === '/guide' || pathname.endsWith('/guide')) return 'navGuide'
+  if (pathname.startsWith('/drills')) return 'navDrills'
+  if (pathname.startsWith('/readiness')) return 'navReadiness'
+  if (pathname.startsWith('/test')) return 'navTest'
+  if (pathname.startsWith('/flashcards') || pathname.startsWith('/review') || /\/(study|quiz)$/.test(pathname)) return 'navFlashcards'
+  return 'navSets'
+}
+
+function isItemActive(pathname: string, id: ItemId): boolean {
+  if (id === 'sets') return pathname === '/'
+  if (id === 'create') return pathname.startsWith('/create')
+  if (id === 'exam') return pathname === '/exam' || pathname.endsWith('/exam')
+  if (id === 'guide') return pathname === '/guide' || pathname.endsWith('/guide')
+  if (id === 'drills') return pathname.startsWith('/drills')
+  if (id === 'readiness') return pathname.startsWith('/readiness')
+  if (id === 'test') return pathname.startsWith('/test')
+  return pathname.startsWith('/flashcards') || pathname.startsWith('/review') || /\/(study|quiz)$/.test(pathname)
+}
+
+export function Layout() {
+  const app = useApp()
+  const location = useLocation()
+  const titleId = useId()
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const resetOpened = useRef(false)
+  const today = todayISO()
+  const streak = visibleStreak(app.progress, today)
+  const studiedToday = app.progress.lastStudyDate === today
+  const atRisk = app.progress.lastStudyDate === addDays(today, -1)
+  const missed = app.progress.missed?.length ?? 0
+  const deckMatch = location.pathname.match(/^\/deck\/([^/]+)/)
+  const deckId = deckMatch ? decodeURIComponent(deckMatch[1]) : null
+  const items: Array<{ id: ItemId; to: string; label: MessageKey; badge?: number }> = [
+    { id: 'create', to: '/create', label: 'navCreate' },
+    { id: 'sets', to: '/', label: 'navSets' },
+    { id: 'exam', to: deckId ? `/deck/${deckId}/exam` : '/exam', label: 'navExam' },
+    { id: 'guide', to: deckId ? `/deck/${deckId}/guide` : '/guide', label: 'navGuide' },
+    { id: 'drills', to: '/drills', label: 'navDrills', badge: missed },
+    { id: 'readiness', to: '/readiness', label: 'navReadiness' },
+    { id: 'test', to: '/test', label: 'navTest' },
+    { id: 'cards', to: deckId ? `/deck/${deckId}/study` : '/flashcards', label: 'navFlashcards' },
+  ]
+
+  useEffect(() => {
+    document.documentElement.lang = app.locale === 'es' ? 'es' : 'en'
+    document.title = app.locale === 'es' ? 'Lumen — Preparación para el examen' : 'Lumen — Exam readiness'
+  }, [app.locale])
+
+  useEffect(() => {
+    if (location.pathname !== '/reset' || resetOpened.current) return
+    resetOpened.current = true
+    const token = new URLSearchParams(location.search).get('token') ?? ''
+    app.openAuth('reset', token)
+  }, [location.pathname, location.search, app])
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname, location.hash])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    closeRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
+
+  const menu = (compact: boolean) => (
+    <ul className="space-y-1">
+      {items.map((item) => {
+        const active = isItemActive(location.pathname, item.id)
+        return (
+          <li key={item.id}>
+            <NavLink
+              to={item.to}
+              end={item.id === 'sets'}
+              data-testid={`nav-${item.id}`}
+              title={t(app.locale, item.label)}
+              aria-current={active ? 'page' : undefined}
+              className={cx(
+                'flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm font-semibold leading-snug',
+                active ? 'bg-ink text-card' : 'text-ink hover:bg-card',
+                compact && 'justify-center px-0',
+              )}
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon name={item.id} />
+              {compact ? <span className="sr-only">{t(app.locale, item.label)}</span> : <span className="min-w-0 flex-1 whitespace-normal break-words">{t(app.locale, item.label)}</span>}
+              {!compact && item.badge ? (
+                <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-ember px-1.5 text-xs font-bold text-white">
+                  {item.badge}
+                  <span className="sr-only">{t(app.locale, 'missedBadge', { count: item.badge })}</span>
+                </span>
+              ) : null}
+              {compact && item.badge ? <span className="sr-only">{t(app.locale, 'missedBadge', { count: item.badge })}</span> : null}
+            </NavLink>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  if (!app.ready) {
+    return (
+      <div className="grid min-h-screen place-items-center px-6">
+        <div className="text-center">
+          <Logo className="mx-auto h-12 w-12" />
+          <p className="mt-4 font-display text-3xl">Lumen</p>
+          <p className="mt-2 text-sm text-muted">{app.error ? t(app.locale, 'loadError') : t(app.locale, 'loading')}</p>
+          {app.error ? (
+            <button type="button" className="mt-4 text-sm font-semibold text-ember" onClick={app.reload}>
+              {t(app.locale, 'retry')}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={cx('min-h-screen lg:grid', collapsed ? 'lg:grid-cols-[4.75rem_minmax(0,1fr)]' : 'lg:grid-cols-[18rem_minmax(0,1fr)]')}>
+      <aside className={cx('sticky top-0 hidden h-dvh flex-col border-r border-line/80 bg-paper/90 px-3 py-4 lg:flex', collapsed && 'px-2')} aria-label={t(app.locale, 'navLabel')}>
+        <NavLink to="/" className={cx('flex min-h-11 items-center gap-2 rounded-2xl px-2', collapsed && 'justify-center px-0')} onClick={() => setMenuOpen(false)}>
+          <Logo />
+          {collapsed ? <span className="sr-only">Lumen</span> : <span className="font-display text-[1.7rem] leading-none tracking-tight">Lumen</span>}
+        </NavLink>
+        <nav className="mt-4 min-h-0 flex-1 overflow-y-auto" data-testid="desktop-nav">
+          {menu(collapsed)}
+        </nav>
+        <div className={cx('mt-3 space-y-2 border-t border-line pt-3', collapsed && 'flex flex-col items-center')}>
+          <p className={cx('flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sm font-semibold', collapsed && 'justify-center px-0')} title={t(app.locale, 'dayStreak', { count: streak })}>
+            <FlameIcon />
+            {collapsed ? <span className="sr-only">{t(app.locale, 'dayStreak', { count: streak })}</span> : <span>{t(app.locale, 'dayStreak', { count: streak })}</span>}
+          </p>
+          <div className={cx('grid grid-cols-2 gap-1', collapsed && 'grid-cols-1')}>
+            {(['en', 'es'] as const).map((locale) => (
+              <button
+                key={locale}
+                type="button"
+                className={cx('btn btn-secondary min-h-11 px-2', app.locale === locale && 'border-ink bg-ink text-card')}
+                aria-pressed={app.locale === locale}
+                onClick={() => app.setLanguage(locale)}
+              >
+                {locale === 'en' ? 'EN' : 'ES'}
+                <span className="sr-only">{locale === 'en' ? 'English' : 'Español'}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn btn-secondary w-full" onClick={() => app.openAuth(app.session.mode === 'account' ? 'account' : 'signin')}>
+            {collapsed ? <span className="sr-only">{t(app.locale, 'navAccount')}</span> : t(app.locale, app.session.mode === 'account' ? 'account' : 'signIn')}
+          </button>
+          {!collapsed && app.plan !== 'pro' ? (
+            <button type="button" className="btn btn-ink w-full" onClick={() => app.openUpgrade()}>
+              {t(app.locale, 'pro')}
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-ghost w-full" aria-pressed={collapsed} onClick={() => setCollapsed((value) => !value)}>
+            {collapsed ? <span className="sr-only">{t(app.locale, 'sidebarExpand')}</span> : t(app.locale, 'sidebarCollapse')}
+            {collapsed ? <Icon name="menu" /> : null}
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="site-header sticky top-0 z-30 border-b border-line/80 bg-paper/90 backdrop-blur-md lg:hidden">
+          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-40 focus:rounded-full focus:bg-card focus:px-3 focus:py-2">
+            {t(app.locale, 'skip')}
+          </a>
+          <div className="flex min-h-14 items-center gap-2 px-3 py-2">
+            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full" aria-label="Lumen">
+              <Logo />
+              <span className="font-display text-[1.55rem] leading-none tracking-tight">Lumen</span>
+            </NavLink>
+            <p id={titleId} className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
+              {t(app.locale, pageKey(location.pathname))}
+            </p>
+            <button
+              type="button"
+              className="btn btn-ink btn-compact shrink-0"
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              data-testid="menu-button"
+              onClick={() => setMenuOpen(true)}
+            >
+              <Icon name="menu" />
+              {t(app.locale, 'menuOpen')}
+            </button>
+          </div>
+        </header>
+
+        {menuOpen ? (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button type="button" className="absolute inset-0 bg-ink/45" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
+            <div
+              id="site-menu"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              data-testid="nav-drawer"
+              className="nav-drawer absolute inset-y-0 right-0 flex flex-col bg-paper shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <p className="font-display text-2xl leading-none">Lumen</p>
+                <button ref={closeRef} type="button" className="btn btn-secondary btn-compact" onClick={() => setMenuOpen(false)}>
+                  <Icon name="close" />
+                  {t(app.locale, 'menuClose')}
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                <nav aria-label={t(app.locale, 'navLabel')}>{menu(false)}</nav>
+                <div className="mt-4 space-y-2 border-t border-line pt-4">
+                  <p className="px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'accountSection')}</p>
+                  <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openAuth(app.session.mode === 'account' ? 'account' : 'signin') }}>
+                    {app.session.mode === 'account' ? t(app.locale, 'account') : t(app.locale, 'signIn')}
+                  </button>
+                  {app.plan !== 'pro' ? (
+                    <>
+                      <Link to="/#pricing" className="btn btn-secondary w-full" onClick={() => setMenuOpen(false)}>
+                        {t(app.locale, 'navPlans')}
+                      </Link>
+                      <button type="button" className="btn btn-ink w-full" onClick={() => { setMenuOpen(false); app.openUpgrade() }}>
+                        {t(app.locale, 'pro')}
+                      </button>
+                    </>
+                  ) : null}
+                  <div role="group" aria-label={t(app.locale, 'langLabel')} className="grid grid-cols-2 gap-2">
+                    {(['en', 'es'] as const).map((locale) => (
+                      <button
+                        key={locale}
+                        type="button"
+                        className={cx('btn btn-secondary', app.locale === locale && 'border-ink bg-ink text-card')}
+                        aria-pressed={app.locale === locale}
+                        onClick={() => app.setLanguage(locale)}
+                      >
+                        {locale === 'en' ? 'English' : 'Español'}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold">
+                    <FlameIcon />
+                    {t(app.locale, 'dayStreak', { count: streak })}
+                    <span className="sr-only">{studiedToday ? t(app.locale, 'streakDone') : atRisk ? t(app.locale, 'streakKeep') : t(app.locale, 'streakStart')}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <main id="main" className="page-wide mx-auto min-w-0 max-w-5xl px-4 pb-12 pt-5 lg:pb-16 lg:pt-8">
+          {app.notice ? (
+            <p className="banner banner-ok mb-4" role="status">
+              {app.notice.startsWith('partial:')
+                ? t(app.locale, 'guestSyncPartial', {
+                    imported: Number(app.notice.split(':')[1] ?? 0),
+                    skipped: Number(app.notice.split(':')[2] ?? 0),
+                  })
+                : t(app.locale, 'guestSyncNote')}
+              <button type="button" className="ml-3 font-semibold underline" onClick={app.clearNotice}>
+                {t(app.locale, 'close')}
+              </button>
+            </p>
+          ) : null}
+          <Outlet />
+          <footer className="mt-12 border-t border-line pt-6 text-sm text-muted">
+            <p>
+              {app.session.mode === 'account' && app.session.email
+                ? t(app.locale, 'signedInLine', { email: app.session.email })
+                : app.session.mode === 'supabase' && app.session.email
+                  ? `${t(app.locale, 'supabaseAccount')} · ${app.session.email}`
+                  : t(app.locale, 'accountLine')}
+              {' · '}
+              {app.mode === 'account' ? t(app.locale, 'storageAccount') : app.mode === 'supabase' ? t(app.locale, 'storageSupabase') : t(app.locale, 'storageLocal')}
+            </p>
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+              <Link className="font-semibold text-ink underline decoration-line underline-offset-4" to="/legal/terms">
+                {t(app.locale, 'terms')}
+              </Link>
+              <Link className="font-semibold text-ink underline decoration-line underline-offset-4" to="/legal/privacy">
+                {t(app.locale, 'privacy')}
+              </Link>
+              <Link className="font-semibold text-ink underline decoration-line underline-offset-4" to="/legal/refunds">
+                {t(app.locale, 'refunds')}
+              </Link>
+            </p>
+            <p className="mt-2 max-w-xl">{t(app.locale, 'footer')}</p>
+            {confirmReset ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span>{t(app.locale, 'resetProgressBody')}</span>
+                <button type="button" className="font-semibold text-ember" onClick={() => void app.resetProgress().then(() => setConfirmReset(false))}>
+                  {t(app.locale, 'resetProgressConfirm')}
+                </button>
+                <button type="button" className="font-semibold" onClick={() => setConfirmReset(false)}>
+                  {t(app.locale, 'cancel')}
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="mt-3 font-semibold text-ink underline decoration-line underline-offset-4" onClick={() => setConfirmReset(true)}>
+                {t(app.locale, 'resetProgress')}
+              </button>
+            )}
+          </footer>
+        </main>
+      </div>
+      <UpgradeModal />
+      <AuthModal />
+    </div>
+  )
+}
