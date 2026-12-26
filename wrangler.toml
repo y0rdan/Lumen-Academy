@@ -27,8 +27,8 @@ LLM_MODEL = "deepseek/deepseek-v4.1-flash"
 # Live D1. Apply migrations separately; this file does not migrate the database.
 [[d1_databases]]
 binding = "DB"
-database_name = "lumen-academy-db"
-database_id = "1c7832aa-9471-4030-8c2b-13101bb41de2"
+database_name = "lumen-db"
+database_id = "b228dacd-e38c-4d14-9131-853e5f647f30"
 migrations_dir = "migrations"
 
 
