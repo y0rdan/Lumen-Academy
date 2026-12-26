@@ -6,6 +6,7 @@ import { cx } from '../lib/cx'
 import { formatClock } from '../lib/dates'
 import { toMissed } from '../lib/missed'
 import { QUESTION_LIMIT_MS, buildQuiz, scoreQuiz, type QuizAnswer, type QuizQuestion } from '../lib/quiz'
+import { useRevealActionScroll, useScrollQuestionToStart } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { ExamQuestion, Locale } from '../types'
 
@@ -23,6 +24,13 @@ export function Quiz() {
   const [answers, setAnswers] = useState<QuizAnswer[]>([])
   const lock = useRef(false)
   const recorded = useRef(false)
+  const questionRef = useRef<HTMLDivElement>(null)
+  const nextActionRef = useRef<HTMLButtonElement>(null)
+  const doneRef = useRef<HTMLDivElement>(null)
+
+  useRevealActionScroll(phase === 'feedback', nextActionRef)
+  useScrollQuestionToStart(`${attempt}:${phase}:${index}`, questionRef, phase === 'ask')
+  useScrollQuestionToStart(`done:${phase}`, doneRef, phase === 'done')
   const questions = useMemo(() => {
     if (!deck) return []
     return buildQuiz(
@@ -118,7 +126,7 @@ export function Quiz() {
     const missed = answers.filter((answer) => !answer.correct)
     const tone = score.percent >= 80 ? 'text-pine' : score.percent >= 50 ? 'text-ink' : 'text-ember'
     return (
-      <div data-testid="quiz" className="study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
+      <div ref={doneRef} data-testid="quiz" className="study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'timedQuiz')}</p>
         <h1 className="display mt-3">{t(app.locale, 'scoreTitle')}</h1>
         <p className={cx('display-xl mt-4', tone)}>{score.percent}%</p>
@@ -194,7 +202,7 @@ export function Quiz() {
   }
 
   return (
-    <div data-testid="quiz" className="study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
+    <div ref={questionRef} data-testid="quiz" className="study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
       <div className="flex items-center justify-between gap-3">
         <Link to={`/deck/${deck.id}`} className="text-sm font-semibold text-muted">
           ← {t(app.locale, 'backLink')}
@@ -249,8 +257,10 @@ export function Quiz() {
           {picked !== question.correctChoiceId ? <p className="mt-2 text-sm">{correctChoice?.text}</p> : null}
           <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
           <button
+            ref={nextActionRef}
             type="button"
             className="btn btn-ink mt-4"
+            data-testid="quiz-next"
             onClick={() => {
               if (index + 1 >= questions.length) setPhase('done')
               else {

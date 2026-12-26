@@ -4,6 +4,7 @@ import { t, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
 import { isDue, todayISO } from '../lib/dates'
 import { DAILY_CARD_LIMIT } from '../lib/stats'
+import { useRevealActionScroll, useScrollQuestionToStart } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { Card, Grade } from '../types'
 
@@ -35,7 +36,12 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
   const [last, setLast] = useState<{ grade: Grade; interval: number } | null>(null)
   const [counts, setCounts] = useState({ again: 0, hard: 0, good: 0, easy: 0 })
   const started = useRef(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const ratesRef = useRef<HTMLDivElement>(null)
   const filter = params.get('cards')
+
+  useRevealActionScroll(flipped, ratesRef)
+  useScrollQuestionToStart(`${index}:${flipped ? 'back' : 'front'}`, cardRef, Boolean(queue?.length) && !done && !missing && !empty && !flipped)
 
   useEffect(() => {
     if (started.current) return
@@ -189,7 +195,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
 
   return (
     <Shell>
-      <div data-testid="flashcard" className="mx-auto flex w-full max-w-xl flex-1 flex-col">
+      <div ref={cardRef} data-testid="flashcard" className="mx-auto flex w-full max-w-xl flex-1 flex-col">
         <div className="flex items-center justify-between gap-3 text-sm">
           <Link to={mode === 'deck' && deckId ? `/deck/${deckId}` : '/'} className="font-semibold text-muted">
             ← {t(app.locale, 'backLink')}
@@ -227,7 +233,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         </div>
 
         {flipped ? (
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div ref={ratesRef} data-testid="flashcard-rates" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {grades.map((itemGrade) => (
               <button
                 key={itemGrade.grade}
