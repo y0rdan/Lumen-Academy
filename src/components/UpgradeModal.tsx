@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { openPortal, startCheckout } from '../lib/accountApi'
+import { isNativeApp } from '../lib/native'
 import { DEFAULT_PRICE_ID, priceCards, type PriceId } from '../lib/pricing'
 import { useApp } from '../state/AppState'
 import { CheckIcon, primaryBtn, secondaryBtn } from './ui'
@@ -32,7 +33,10 @@ export function UpgradeModal() {
 
   if (!upgradeOpen) return null
 
+  const nativeBilling = isNativeApp()
+
   const checkout = async () => {
+    if (nativeBilling) return
     if (session.mode !== 'account') {
       closeUpgrade()
       openAuth('signin')
@@ -77,13 +81,13 @@ export function UpgradeModal() {
             <p id="upgrade-title" className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">
               {t(locale, 'modalTitle')}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{t(locale, 'modalBody')}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{t(locale, nativeBilling ? 'nativeBillingBody' : 'modalBody')}</p>
           </div>
           <button type="button" className={secondaryBtn} onClick={closeUpgrade}>
             {t(locale, 'close')}
           </button>
         </div>
-        <div className="mt-4 space-y-2" role="listbox" aria-label={t(locale, 'pricingTitle')}>
+        {nativeBilling ? null : <div className="mt-4 space-y-2" role="listbox" aria-label={t(locale, 'pricingTitle')}>
           {priceCards(locale).map((item) => {
             const active = selected === item.id
             return (
@@ -118,7 +122,7 @@ export function UpgradeModal() {
               </button>
             )
           })}
-        </div>
+        </div>}
         <ul className="mt-3 space-y-1.5 text-sm">
           {features.map((key) => (
             <li key={key} className="flex gap-2">
@@ -127,13 +131,17 @@ export function UpgradeModal() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 grid gap-2">
-          <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
-            {busy ? t(locale, 'checkoutWorking') : plan === 'pro' && session.mode === 'account' ? t(locale, 'manageBilling') : t(locale, 'checkout')}
-          </button>
-        </div>
+        {nativeBilling ? (
+          <p className="mt-4 text-sm leading-relaxed text-muted">{t(locale, 'nativeBillingHint')}</p>
+        ) : (
+          <div className="mt-4 grid gap-2">
+            <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
+              {busy ? t(locale, 'checkoutWorking') : plan === 'pro' && session.mode === 'account' ? t(locale, 'manageBilling') : t(locale, 'checkout')}
+            </button>
+          </div>
+        )}
         <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
-          {note ?? t(locale, 'finePrint')}
+          {note ?? (nativeBilling ? t(locale, 'nativeBillingTitle') : t(locale, 'finePrint'))}
         </p>
       </div>
     </div>
