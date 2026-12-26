@@ -4,6 +4,7 @@ import { t, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
 import { isDue, todayISO } from '../lib/dates'
 import { DAILY_CARD_LIMIT } from '../lib/stats'
+import { useRevealActionScroll, useScrollQuestionToStart } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { Card, Grade } from '../types'
 
@@ -35,7 +36,12 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
   const [last, setLast] = useState<{ grade: Grade; interval: number } | null>(null)
   const [counts, setCounts] = useState({ again: 0, hard: 0, good: 0, easy: 0 })
   const started = useRef(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const ratesRef = useRef<HTMLDivElement>(null)
   const filter = params.get('cards')
+
+  useRevealActionScroll(flipped, ratesRef)
+  useScrollQuestionToStart(`${index}:${flipped ? 'back' : 'front'}`, cardRef, Boolean(queue?.length) && !done && !missing && !empty && !flipped)
 
   useEffect(() => {
     if (started.current) return
@@ -189,7 +195,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
 
   return (
     <Shell>
-      <div data-testid="flashcard" className="mx-auto flex w-full max-w-xl flex-1 flex-col">
+      <div ref={cardRef} data-testid="flashcard" className="mx-auto flex w-full max-w-xl flex-1 flex-col">
         <div className="flex items-center justify-between gap-3 text-sm">
           <Link to={mode === 'deck' && deckId ? `/deck/${deckId}` : '/'} className="font-semibold text-muted">
             ← {t(app.locale, 'backLink')}
@@ -204,33 +210,30 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         </div>
 
         <div className="flip-scene mx-auto mt-5 w-full max-w-xl" aria-live="polite">
-          <div className={cx('flip-inner', flipped && 'is-flipped')}>
+          {flipped ? (
             <button
               type="button"
-              className="flip-face notebook rounded-[1.75rem] px-6 pb-16 pt-6 pl-14 text-left"
+              className="flashcard-face flashcard-back notebook rounded-[1.75rem] px-6 py-6 pl-14 text-left"
+              onClick={() => setFlipped(false)}
+            >
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'answer')}</span>
+              <span className="card-face-text mt-4 block">{item.card.back}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="flashcard-face notebook rounded-[1.75rem] px-6 pb-16 pt-6 pl-14 text-left"
               onClick={() => setFlipped(true)}
-              aria-hidden={flipped}
-              tabIndex={flipped ? -1 : 0}
             >
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'question')}</span>
               <span className="card-face-text mt-4 block">{item.card.front}</span>
               <span className="absolute bottom-5 left-14 right-6 text-sm text-muted">{t(app.locale, 'flipHint')}</span>
             </button>
-            <button
-              type="button"
-              className="flip-face flip-back notebook overflow-auto rounded-[1.75rem] px-6 py-6 pl-14 text-left"
-              onClick={() => setFlipped(false)}
-              aria-hidden={!flipped}
-              tabIndex={flipped ? 0 : -1}
-            >
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'answer')}</span>
-              <span className="card-face-text mt-4 block">{item.card.back}</span>
-            </button>
-          </div>
+          )}
         </div>
 
         {flipped ? (
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div ref={ratesRef} data-testid="flashcard-rates" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {grades.map((itemGrade) => (
               <button
                 key={itemGrade.grade}

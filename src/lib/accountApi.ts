@@ -1,4 +1,5 @@
-import { apiUrl } from './apiBase'
+import { apiFetch } from './apiClient'
+import { rememberNativeSession, writeNativeSessionToken } from './nativeSession'
 import type { PriceId } from './pricing'
 import type { Deck, Plan, Progress, QuizAttempt, Snapshot } from '../types'
 
@@ -14,22 +15,23 @@ export interface AuthResult {
   ok: boolean
   error?: string
   user?: AccountUser
+  sessionToken?: string
 }
 
 async function postJson(path: string, body: unknown): Promise<{ status: number; data: AuthResult & Record<string, unknown> }> {
-  const response = await fetch(apiUrl(path), {
+  const response = await apiFetch(path, {
     method: 'POST',
-    credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   })
   const data = (await response.json().catch(() => ({ ok: false }))) as AuthResult & Record<string, unknown>
+  rememberNativeSession(data)
   return { status: response.status, data }
 }
 
 export async function fetchMe(): Promise<AccountUser | null> {
   try {
-    const response = await fetch(apiUrl('/api/auth/me'), { credentials: 'same-origin' })
+    const response = await apiFetch('/api/auth/me')
     if (!response.ok) return null
     const data = (await response.json()) as { user?: AccountUser | null }
     return data.user ?? null
@@ -47,7 +49,8 @@ export function signIn(email: string, password: string): Promise<{ status: numbe
 }
 
 export async function signOut(): Promise<void> {
-  await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'same-origin' }).catch(() => undefined)
+  await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
+  writeNativeSessionToken(null)
 }
 
 export function requestReset(email: string): Promise<{ status: number; data: AuthResult }> {
@@ -59,9 +62,8 @@ export function confirmReset(token: string, password: string): Promise<{ status:
 }
 
 export async function syncGuest(snapshot: Pick<Snapshot, 'decks' | 'progress'>): Promise<{ imported: number; skipped: number }> {
-  const response = await fetch(apiUrl('/api/sync'), {
+  const response = await apiFetch('/api/sync', {
     method: 'POST',
-    credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ decks: snapshot.decks, progress: snapshot.progress }),
   })
@@ -75,9 +77,8 @@ export async function startCheckout(priceId: PriceId): Promise<
   | { ok: false; error: 'billing_disabled' | 'unauthorized' | 'price_unavailable' | 'failed' }
 > {
   try {
-    const response = await fetch(apiUrl('/api/billing/checkout'), {
+    const response = await apiFetch('/api/billing/checkout', {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ priceId }),
     })
@@ -94,7 +95,7 @@ export async function startCheckout(priceId: PriceId): Promise<
 
 export async function openPortal(): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   try {
-    const response = await fetch(apiUrl('/api/billing/portal'), { method: 'POST', credentials: 'same-origin' })
+    const response = await apiFetch('/api/billing/portal', { method: 'POST' })
     const data = (await response.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null
     if (data?.ok && data.url) return { ok: true, url: data.url }
     return { ok: false, error: data?.error || 'billing_disabled' }
@@ -105,7 +106,7 @@ export async function openPortal(): Promise<{ ok: true; url: string } | { ok: fa
 
 export async function exportAccount(): Promise<Record<string, unknown> | null> {
   try {
-    const response = await fetch(apiUrl('/api/account/export'), { credentials: 'same-origin' })
+    const response = await apiFetch('/api/account/export')
     if (!response.ok) return null
     return (await response.json()) as Record<string, unknown>
   } catch {
@@ -115,13 +116,13 @@ export async function exportAccount(): Promise<Record<string, unknown> | null> {
 
 export async function deleteAccount(password: string): Promise<{ ok: boolean; error?: string }> {
   try {
-    const response = await fetch(apiUrl('/api/account'), {
+    const response = await apiFetch('/api/account', {
       method: 'DELETE',
-      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ password }),
     })
     const data = (await response.json().catch(() => ({ ok: false }))) as { ok?: boolean; error?: string }
+    if (data.ok) writeNativeSessionToken(null)
     return { ok: Boolean(data.ok), error: data.error }
   } catch {
     return { ok: false, error: 'failed' }
@@ -130,9 +131,8 @@ export async function deleteAccount(password: string): Promise<{ ok: boolean; er
 
 export async function updateAccount(input: { email: string; password?: string; currentPassword: string }): Promise<{ ok: boolean; error?: string; user?: AccountUser }> {
   try {
-    const response = await fetch(apiUrl('/api/account'), {
+    const response = await apiFetch('/api/account', {
       method: 'PATCH',
-      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
     })
@@ -144,7 +144,7 @@ export async function updateAccount(input: { email: string; password?: string; c
 }
 
 export async function loadAccountSnapshot(): Promise<{ decks: Deck[]; progress: Progress }> {
-  const response = await fetch(apiUrl('/api/decks'), { credentials: 'same-origin' })
+  const response = await apiFetch('/api/decks')
   if (!response.ok) throw new Error('account')
   const data = (await response.json()) as { decks: Deck[]; progress: Progress }
   return data

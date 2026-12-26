@@ -9,6 +9,7 @@ import { todayISO } from '../lib/dates'
 import { uid } from '../lib/ids'
 import { canCreateDeck } from '../lib/limits'
 import { extractPdfText } from '../lib/pdf'
+import { afterPaint, scrollAnchorToStart } from '../lib/scroll'
 import { INITIAL_SRS } from '../lib/sm2'
 import { useApp } from '../state/AppState'
 import type { Deck, DeckSource, ExamQuestion, Locale, StudyGuide } from '../types'
@@ -146,7 +147,9 @@ export function CreateDeck() {
     }
     setDraft(toDraft(result))
     window.setTimeout(() => {
-      document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      afterPaint(() => {
+        scrollAnchorToStart(document.getElementById('preview'))
+      })
     }, 50)
   }
 

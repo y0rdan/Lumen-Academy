@@ -38,27 +38,99 @@ Optional local env (never prefix secrets with `VITE_`):
 
 ## 2. Create D1 and migrate
 
-```bash
-npx wrangler d1 create lumen-academy-db
-```
-
-The live Worker uses the existing D1 database `lumen-academy-db`. `wrangler.toml` already binds it:
+The live Worker uses the existing D1 database `lumen-db`. `wrangler.toml` already binds it:
 
 ```toml
 [[d1_databases]]
 binding = "DB"
-database_name = "lumen-academy-db"
-database_id = "1c7832aa-9471-4030-8c2b-13101bb41de2"
+database_name = "lumen-db"
+database_id = "b228dacd-e38c-4d14-9131-853e5f647f30"
 migrations_dir = "migrations"
+```
+
+Do not point this binding at another product database. Do not drop or truncate tables on `lumen-db`. Existing accounts, decks, cards, and progress stay in place.
+
+If you ever need a brand-new empty database:
+
+```bash
+npx wrangler d1 create lumen-db
+```
+
+Inspect the live schema and applied migrations before changing production:
+
+```bash
+npx wrangler d1 migrations list lumen-db --remote
+npx wrangler d1 execute lumen-db --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+npx wrangler d1 execute lumen-db --remote --command "PRAGMA table_info(users);"
+npx wrangler d1 execute lumen-db --remote --command "PRAGMA table_info(decks);"
+npx wrangler d1 execute lumen-db --remote --command "PRAGMA table_info(study_progress);"
 ```
 
 Apply the schema:
 
 ```bash
-npx wrangler d1 migrations apply lumen-academy-db --remote
+npx wrangler d1 migrations apply lumen-db --local
+npx wrangler d1 migrations apply lumen-db --remote
 ```
 
-`migrations/0001_init.sql` is the full schema for a fresh database: accounts, sessions, decks (including `cert`), cards, study progress, quiz attempts, exam attempts, missed questions, usage, Stripe events, and rate limits.
+Migrations are additive:
+
+- `migrations/0001_init.sql` creates the base tables with `CREATE TABLE IF NOT EXISTS`: `users`, `sessions`, `password_resets`, `decks`, `cards`, `study_progress`, `quiz_attempts`, `usage_events`, `stripe_events`, and `rate_limits`.
+- `migrations/0002_exam_study_guide.sql` adds `decks.study_guide`, `decks.exam_questions`, readiness JSON columns on `study_progress`, plus `exam_attempts` and `missed_questions`.
+- `migrations/0003_password_iterations.sql` adds `users.password_iterations` with default `100000`.
+- `migrations/0004_deck_cert.sql` adds `decks.cert` with default `''` and `decks_cert_idx`.
+
+An older `lumen-db` that already applied `0001`–`0003` only needs `0004`. Wrangler skips files already recorded in `d1_migrations`. SQLite cannot `ADD COLUMN IF NOT EXISTS`, so do not re-run an `ALTER TABLE` by hand if that column already exists.
+
+If a column was added outside Wrangler and the matching migration is still pending, apply only the missing statements:
+
+```sql
+-- 0002, only when these columns or tables are missing
+ALTER TABLE decks ADD COLUMN study_guide TEXT;
+ALTER TABLE decks ADD COLUMN exam_questions TEXT;
+ALTER TABLE study_progress ADD COLUMN exam_attempts_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE study_progress ADD COLUMN missed_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE study_progress ADD COLUMN mastered_json TEXT NOT NULL DEFAULT '[]';
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  deck_id TEXT,
+  mode TEXT NOT NULL,
+  correct INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  duration_ms INTEGER NOT NULL,
+  readiness INTEGER NOT NULL,
+  topic_stats TEXT NOT NULL DEFAULT '[]',
+  missed_ids TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS exam_user_idx ON exam_attempts(user_id, created_at);
+CREATE TABLE IF NOT EXISTS missed_questions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  deck_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  choices_json TEXT NOT NULL,
+  correct_choice_id TEXT NOT NULL,
+  explanation TEXT NOT NULL DEFAULT '',
+  topic TEXT NOT NULL DEFAULT '',
+  misses INTEGER NOT NULL DEFAULT 1,
+  last_missed_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS missed_user_idx ON missed_questions(user_id, deck_id);
+
+-- 0003, only when users.password_iterations is missing
+ALTER TABLE users ADD COLUMN password_iterations INTEGER NOT NULL DEFAULT 100000;
+
+-- 0004, only when decks.cert is missing
+ALTER TABLE decks ADD COLUMN cert TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS decks_cert_idx ON decks(user_id, cert);
+```
+
+Current Worker queries expect every table and column above, including `users.password_iterations`, `decks.cert`, `decks.study_guide`, `decks.exam_questions`, `study_progress.exam_attempts_json`, `study_progress.missed_json`, `study_progress.mastered_json`, `exam_attempts`, and `missed_questions`.
 
 ## 3. Secrets and deploy
 
@@ -78,7 +150,7 @@ npx wrangler deploy
 
 `wrangler.toml` already sets `APP_ENV = "production"`, `APP_URL`, `LLM_MODEL = "openrouter/free"`, and `ENABLE_PREVIEW_PRO_TOGGLE = "false"`. `APP_ENV=production` requires `SESSION_SECRET`. Until Stripe price ids are set, `/api/billing/*` returns 503 and does not charge. Guest decks use `lumen-academy.snapshot.v1`. The session cookie is `lumen-academy_session`.
 
-Passwords are PBKDF2-SHA256. New hashes request 600,000 iterations. Deployed Workers still reject counts above 100,000, and the free plan has a 10ms CPU budget, so the hasher falls back to 100,000 and stores the count that actually ran. Existing 100,000 hashes keep working and are re-hashed on the next successful login when the runtime allows a higher count. Apply `migrations/0002_password_iterations.sql` before deploying this change.
+Passwords are PBKDF2-SHA256. New hashes request 600,000 iterations. Deployed Workers still reject counts above 100,000, and the free plan has a 10ms CPU budget, so the hasher falls back to 100,000 and stores the count that actually ran. Existing 100,000 hashes keep working and are re-hashed on the next successful login when the runtime allows a higher count. Apply `migrations/0003_password_iterations.sql` before deploying this change if `users.password_iterations` is still missing.
 
 ## 4. Stripe test, then live
 

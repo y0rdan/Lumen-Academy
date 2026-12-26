@@ -1,13 +1,12 @@
 import { loadAccountSnapshot } from '../lib/accountApi'
-import { apiUrl } from '../lib/apiBase'
+import { apiFetch } from '../lib/apiClient'
 import type { Card, Deck, Progress, QuizAttempt, Settings, Snapshot } from '../types'
 import { peekLocalSnapshot } from './localRepository'
 import type { StudyRepository } from './types'
 
 async function send(path: string, method: string, body?: unknown): Promise<void> {
-  const response = await fetch(apiUrl(path), {
+  const response = await apiFetch(path, {
     method,
-    credentials: 'same-origin',
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { t, type MessageKey } from '../i18n'
 import { addDays, todayISO, visibleStreak } from '../lib/dates'
 import { cx } from '../lib/cx'
+import { isNativeApp } from '../lib/native'
 import { useApp } from '../state/AppState'
 import { AuthModal } from './AuthModal'
 import { UpgradeModal } from './UpgradeModal'
@@ -217,7 +218,7 @@ export function Layout() {
               {collapsed ? <span className="sr-only">{t(app.locale, 'navAccount')}</span> : t(app.locale, 'signIn')}
             </button>
           )}
-          {!collapsed && app.plan !== 'pro' ? (
+          {!collapsed && app.plan !== 'pro' && !isNativeApp() ? (
             <button type="button" className="btn btn-ink w-full" onClick={() => app.openUpgrade()}>
               {t(app.locale, 'pro')}
             </button>
@@ -317,7 +318,7 @@ export function Layout() {
                       {t(app.locale, 'signIn')}
                     </button>
                   )}
-                  {app.plan !== 'pro' ? (
+                  {app.plan !== 'pro' && !isNativeApp() ? (
                     <>
                       <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openUpgrade() }}>
                         {t(app.locale, 'navPlans')}
