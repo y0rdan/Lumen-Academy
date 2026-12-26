@@ -1,6 +1,6 @@
 import type { Locale, Plan } from '../types'
 import type { TranscriptResult } from './youtubeTranscript'
-import { apiUrl } from './apiBase'
+import { apiFetch } from './apiClient'
 import { buildGeneration, type GenerateFailure, type GenerateInput, type GenerateResult } from './generate'
 import { inputCap, type PriceId } from './pricing'
 
@@ -9,9 +9,8 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
   const cap = inputCap(plan)
   if (text.length > cap) return { ok: false, error: 'too_long' }
   try {
-    const response = await fetch(apiUrl('/api/generate'), {
+    const response = await apiFetch('/api/generate', {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
     })
@@ -44,9 +43,8 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
 
 export async function fetchYoutubeTranscript(url: string, language: Locale): Promise<TranscriptResult> {
   try {
-    const response = await fetch(apiUrl('/api/youtube/transcript'), {
+    const response = await apiFetch('/api/youtube/transcript', {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ url, language }),
     })
@@ -69,7 +67,7 @@ export async function fetchHealth(): Promise<{
 }> {
   const offline = { online: false, llmConfigured: false, billingEnabled: false }
   try {
-    const response = await fetch(apiUrl('/api/health'), { credentials: 'same-origin' })
+    const response = await apiFetch('/api/health')
     if (!response.ok) return offline
     const data = (await response.json()) as { llmConfigured?: boolean; billingEnabled?: boolean }
     return {
@@ -84,9 +82,8 @@ export async function fetchHealth(): Promise<{
 
 export async function requestCheckout(priceId: PriceId): Promise<{ charged: boolean }> {
   try {
-    const response = await fetch(apiUrl('/api/checkout'), {
+    const response = await apiFetch('/api/checkout', {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ priceId }),
     })
