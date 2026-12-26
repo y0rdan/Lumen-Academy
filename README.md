@@ -16,16 +16,16 @@ npm run build
 
 ## Deploy
 
-Do this from the repository root. `wrangler.toml` already points at the live `lumen-academy-db` database. Apply migrations before deploy. Nothing in this repo deploys automatically.
+Do this from the repository root. `wrangler.toml` already points at the live `lumen-db` database. Apply migrations before deploy. Nothing in this repo deploys automatically.
 
 ```bash
-npx wrangler d1 create lumen-academy-db
+npx wrangler d1 create lumen-db
 ```
 
-The committed `database_id` is the live `lumen-academy-db` id. Do not replace it with a placeholder.
+The committed `database_id` is the live `lumen-db` id `b228dacd-e38c-4d14-9131-853e5f647f30`. Do not replace it with a placeholder or another product database.
 
 ```bash
-npx wrangler d1 migrations apply lumen-academy-db --remote
+npx wrangler d1 migrations apply lumen-db --remote
 npx wrangler secret put Open_router_API
 npx wrangler secret put SESSION_SECRET
 npx wrangler deploy
@@ -37,7 +37,7 @@ Bindings in `wrangler.toml`:
 | --- | --- |
 | Worker name | `lumen-academy` |
 | `ASSETS` | `./dist` |
-| `DB` | D1 `lumen-academy-db` |
+| `DB` | D1 `lumen-db` |
 | `LLM_API_URL` | `https://openrouter.ai/api/v1/chat/completions` |
 | `LLM_MODEL` | `openrouter/free` |
 | `APP_ENV` | `production` |

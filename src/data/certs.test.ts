@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import sql from '../../migrations/0001_init.sql?raw'
+import sql0001 from '../../migrations/0001_init.sql?raw'
+import sql0002 from '../../migrations/0002_exam_study_guide.sql?raw'
+import sql0003 from '../../migrations/0003_password_iterations.sql?raw'
+import sql0004 from '../../migrations/0004_deck_cert.sql?raw'
+
+const sql = [sql0001, sql0002, sql0003, sql0004].join('\n')
 import { createSeed, SAMPLE_NOTES_EN } from './samples'
 import { CERTIFICATIONS, normalizeCert, officialDomains } from './certs'
 import { readinessForCert } from '../lib/certBoard'
@@ -67,8 +72,10 @@ describe('certification catalog', () => {
     expect(sql).toMatch(/cert TEXT NOT NULL DEFAULT ''/)
     expect(sql).toMatch(/study_guide TEXT/)
     expect(sql).toMatch(/exam_questions TEXT/)
+    expect(sql).toMatch(/password_iterations INTEGER NOT NULL DEFAULT 100000/)
     expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS exam_attempts/)
     expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS missed_questions/)
     expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS stripe_events/)
+    expect(sql).not.toMatch(/\b(DROP|TRUNCATE)\b/i)
   })
 })
