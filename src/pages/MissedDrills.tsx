@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t } from '../i18n'
 import { cx } from '../lib/cx'
 import { advanceDrillQueue, buildDrillQueue, toMissed } from '../lib/missed'
 import { calculateReadiness } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
+import { useRevealActionScroll, useScrollQuestionToStart } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { DrillItem } from '../lib/missed'
 
@@ -14,6 +15,8 @@ export function MissedDrills() {
   const app = useApp()
   const [picked, setPicked] = useState<string | null>(null)
   const [note, setNote] = useState<'correct' | 'again' | null>(null)
+  const questionRef = useRef<HTMLDivElement>(null)
+  const nextActionRef = useRef<HTMLButtonElement>(null)
   const packs = useMemo(() => app.decks.map((deck) => ({ deck, pack: ensurePack(deck) })), [app.decks])
   const weakTopicsByDeck = useMemo(() => {
     const map: Record<string, string[]> = {}
@@ -43,13 +46,10 @@ export function MissedDrills() {
     [app.decks.length, app.progress.masteredIds?.length, app.progress.missed?.length],
   )
   const [queue, setQueue] = useState<DrillItem[]>(initial)
-  useEffect(() => {
-    setQueue(initial)
-    setPicked(null)
-    setNote(null)
-  }, [initial])
   const item = queue[0]
   const done = queue.length === 0
+  useRevealActionScroll(Boolean(note), nextActionRef)
+  useScrollQuestionToStart(item?.key ?? 'done', questionRef, !note)
 
   const answer = (choiceId: string) => {
     if (!item || picked) return
@@ -74,7 +74,7 @@ export function MissedDrills() {
           <Link to="/exam" className="btn btn-primary mt-4">{t(app.locale, 'openExam')}</Link>
         </div>
       ) : (
-        <div>
+        <div ref={questionRef}>
           <p className="text-sm text-muted">{t(app.locale, 'drillsLeft', { count: queue.length })} · {item.deckTitle}</p>
           <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">{item.fromMiss ? t(app.locale, 'fromMiss') : t(app.locale, 'weakDrill')} · {item.question.topic}</p>
           <h2 className="card-face-text mt-3">{item.question.prompt}</h2>
@@ -105,8 +105,10 @@ export function MissedDrills() {
               <p className="font-semibold">{note === 'correct' ? t(app.locale, 'drillCorrect') : t(app.locale, 'drillAgain')}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">{item.question.explanation}</p>
               <button
+                ref={nextActionRef}
                 type="button"
                 className="btn btn-ink mt-4"
+                data-testid="drill-next"
                 onClick={() => {
                   setQueue((current) => advanceDrillQueue(current, item.key, note === 'correct'))
                   setPicked(null)

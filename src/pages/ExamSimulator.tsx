@@ -8,6 +8,7 @@ import { toMissed } from '../lib/missed'
 import { calculateReadiness, readinessKey, type ReadinessResult } from '../lib/readiness'
 import { seededShuffle } from '../lib/seed'
 import { ensurePack } from '../lib/studyPack'
+import { useRevealActionScroll, useScrollQuestionToStart } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { ExamMode, ExamQuestion } from '../types'
 
@@ -39,6 +40,13 @@ export function ExamSimulator() {
   const started = useRef(0)
   const recorded = useRef(false)
   const lock = useRef(false)
+  const questionRef = useRef<HTMLDivElement>(null)
+  const nextActionRef = useRef<HTMLButtonElement>(null)
+  const reviewRef = useRef<HTMLDivElement>(null)
+
+  useRevealActionScroll(phase === 'feedback', nextActionRef)
+  useScrollQuestionToStart(`${mode ?? 'setup'}:${phase}:${index}`, questionRef, Boolean(mode) && phase === 'ask')
+  useScrollQuestionToStart(`review:${phase}`, reviewRef, phase === 'review' || phase === 'done')
 
   const readiness = useMemo(() => {
     if (!deck || !pack) return null
@@ -216,7 +224,7 @@ export function ExamSimulator() {
     const correct = answers.filter((answer) => answer.correct).length
     const percent = answers.length === 0 ? 0 : Math.round((correct / answers.length) * 100)
     return (
-      <div data-testid="exam-review" className="space-y-5">
+      <div ref={reviewRef} data-testid="exam-review" className="space-y-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{mode === 'timed' ? t(app.locale, 'modeTimed') : t(app.locale, 'modePractice')}</p>
         <h1 className="display">{phase === 'done' ? t(app.locale, 'examDone') : t(app.locale, 'examReviewTitle')}</h1>
         <section className="grid grid-cols-3 gap-2 rounded-3xl border border-line bg-card p-3 text-center">
@@ -260,7 +268,7 @@ export function ExamSimulator() {
           })}
         </ol>
         {phase === 'review' ? (
-          <button type="button" className="btn btn-ink" onClick={() => setPhase('done')}>
+          <button type="button" className="btn btn-ink" data-testid="exam-see-score" onClick={() => setPhase('done')}>
             {t(app.locale, 'seeScore')}
           </button>
         ) : (
@@ -280,7 +288,7 @@ export function ExamSimulator() {
   const revealed = phase === 'feedback'
 
   return (
-    <div data-testid="exam-run" className="mx-auto max-w-xl">
+    <div ref={questionRef} data-testid="exam-run" className="mx-auto max-w-xl">
       <div className="flex items-center justify-between gap-3">
         <button type="button" className="text-sm font-semibold text-muted" onClick={() => setMode(null)}>
           ← {t(app.locale, 'backLink')}
@@ -326,8 +334,10 @@ export function ExamSimulator() {
           <p className="font-semibold">{picked === question.correctChoiceId ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
           <button
+            ref={nextActionRef}
             type="button"
             className="btn btn-ink mt-4"
+            data-testid="exam-next"
             onClick={() => {
               if (index + 1 >= order.length) setPhase('done')
               else {

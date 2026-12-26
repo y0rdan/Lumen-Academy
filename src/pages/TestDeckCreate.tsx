@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Field, fieldClass, primaryBtn } from '../components/ui'
 import { t } from '../i18n'
@@ -6,6 +6,7 @@ import { todayISO } from '../lib/dates'
 import { uid } from '../lib/ids'
 import { INITIAL_SRS } from '../lib/sm2'
 import { ensurePack } from '../lib/studyPack'
+import { useRevealActionScroll } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { Card, Deck, ExamQuestion } from '../types'
 
@@ -17,6 +18,8 @@ export function TestDeckCreate() {
   const [count, setCount] = useState(10)
   const [limit, setLimit] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const createActionRef = useRef<HTMLButtonElement>(null)
+  useRevealActionScroll(selected.length > 0, createActionRef)
   const available = useMemo(() => {
     return sources
       .filter((deck) => selected.includes(deck.id))
@@ -97,7 +100,7 @@ cert: sources.find((deck) => deck.id === selected[0])?.cert ?? '',
         <input className={fieldClass} type="number" min={1} value={limit} onChange={(event) => setLimit(event.target.value)} />
       </Field>
       {error ? <p className="text-sm font-semibold text-ember">{error}</p> : null}
-      <button type="button" className={primaryBtn} onClick={() => void create()}>
+      <button ref={createActionRef} type="button" className={primaryBtn} data-testid="test-create" onClick={() => void create()}>
         {t(app.locale, 'testCreate')}
       </button>
     </div>
