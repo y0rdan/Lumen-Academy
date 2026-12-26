@@ -520,7 +520,10 @@ html.native-ios select {
   height: clamp(18rem, 48vh, 26rem);
   min-height: clamp(16.5rem, 48vh, 28rem);
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
+  text-align: center;
 }
 
 .flashcard-back {
@@ -528,9 +531,14 @@ html.native-ios select {
   overflow-y: auto;
 }
 
+.flashcard-face .card-face-text {
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
 .flashcard-face:not(.flashcard-back) .card-face-text {
-  min-height: 0;
-  flex: 1 1 auto;
+  max-height: calc(100% - 5.5rem);
   overflow-y: auto;
 }
 
