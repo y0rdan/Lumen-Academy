@@ -8,14 +8,18 @@ import '@fontsource/outfit/400.css'
 import '@fontsource/outfit/500.css'
 import '@fontsource/outfit/600.css'
 import { App } from './App'
+import { isNativeApp } from './lib/native'
+import { initNativeShell } from './native'
 import { AppProvider } from './state/AppState'
 import './index.css'
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined)
   })
 }
+
+void initNativeShell()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

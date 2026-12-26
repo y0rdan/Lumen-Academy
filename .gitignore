@@ -8,3 +8,18 @@ dist
 *.log
 .DS_Store
 /tmp
+
+# Capacitor / Xcode build output. Keep the generated ios project, skip artifacts.
+ios/App/Pods
+ios/App/Podfile.lock
+ios/App/App/public
+ios/DerivedData
+ios/App/build
+xcuserdata
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
