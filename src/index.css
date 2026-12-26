@@ -73,7 +73,70 @@ video {
 }
 
 .mobile-bottom-nav {
-  display: none;
+  position: fixed;
+  z-index: 35;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-card) 96%, transparent);
+  box-shadow: 0 -8px 24px rgba(34, 30, 24, 0.1);
+  backdrop-filter: blur(16px);
+}
+
+.mobile-bottom-item {
+  display: flex;
+  min-width: 0;
+  min-height: 3.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mobile-bottom-item > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-bottom-item[aria-current='page'] {
+  background: var(--color-rose);
+  color: var(--color-ember);
+}
+
+.mobile-bottom-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.mobile-page-content {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .mobile-bottom-nav {
+    display: none;
+  }
+
+  .mobile-page-content {
+    padding-bottom: 4rem;
+  }
 }
 
 .dashboard-layout {
@@ -171,7 +234,7 @@ video {
 
 .dashboard-mode {
   display: flex;
-  min-height: 4.25rem;
+  min-height: 5.25rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -190,15 +253,15 @@ video {
   transform: translateY(-1px);
 }
 
-.dashboard-mode span {
+.dashboard-mode svg {
+  width: 2.25rem;
+  height: 2.25rem;
   color: var(--color-ember);
-  font-size: 1.25rem;
-  line-height: 1;
 }
 
 .dashboard-mode strong {
   color: var(--color-ink);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.2;
 }
 
