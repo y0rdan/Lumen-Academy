@@ -35,6 +35,7 @@ export function Profile() {
   }
 
   const isPro = user?.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(user.planStatus)
+  const trialing = isPro && user?.planStatus === 'trialing'
   const save = async () => {
     setBusy(true)
     setMessage('')
@@ -81,17 +82,20 @@ export function Profile() {
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-line bg-card p-4">
             <dt className="text-sm text-muted">{t(app.locale, 'profileStatus')}</dt>
-            <dd className="mt-1 font-semibold">{isPro ? t(app.locale, 'profileMemberPro') : t(app.locale, 'profileMemberFree')}</dd>
+            <dd className="mt-1 font-semibold">
+              {trialing ? t(app.locale, 'profileTrial') : isPro ? t(app.locale, 'profileMemberPro') : t(app.locale, 'profileMemberFree')}
+            </dd>
           </div>
           {isPro ? (
             <div className="rounded-2xl border border-line bg-card p-4">
-              <dt className="text-sm text-muted">{t(app.locale, 'profileRenewal')}</dt>
+              <dt className="text-sm text-muted">{t(app.locale, trialing ? 'profileTrialEnds' : 'profileRenewal')}</dt>
               <dd className="mt-1 font-semibold">
                 {user?.currentPeriodEnd ? new Date(user.currentPeriodEnd).toLocaleDateString(app.locale) : user?.planStatus ?? ''}
               </dd>
             </div>
           ) : null}
         </dl>
+        {trialing ? <p className="mt-4 text-sm text-muted">{t(app.locale, 'profileTrialHint')}</p> : null}
         <p className="mt-4 text-sm text-muted">{t(app.locale, nativeBilling ? 'nativeBillingBody' : 'profileCancelHint')}</p>
         {nativeBilling ? (
           <p className="mt-3 text-sm text-muted">{t(app.locale, 'nativeBillingHint')}</p>
