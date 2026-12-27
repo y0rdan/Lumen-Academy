@@ -9,6 +9,7 @@ export interface AccountUser {
   plan: Plan
   planStatus: string
   currentPeriodEnd: string | null
+  trialEligible?: boolean
 }
 
 export interface AuthResult {

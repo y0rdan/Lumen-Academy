@@ -270,13 +270,20 @@ describe('billing', () => {
       { store, now: () => now },
     )
     let checkoutBody = ''
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'cus_123' }), { status: 200 }))
-      .mockImplementationOnce(async (_url: string, init?: RequestInit) => {
-        checkoutBody = String(init?.body ?? '')
-        return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/test' }), { status: 200 })
-      })
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const href = String(input)
+      if (href.endsWith('/v1/customers') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ id: 'cus_123' }), { status: 200 })
+      }
+      if (href.includes('/v1/prices/')) {
+        return new Response(JSON.stringify({ id: 'price_semester', type: 'recurring' }), { status: 200 })
+      }
+      if (href.includes('/v1/subscriptions') || href.includes('/v1/customers?')) {
+        return new Response(JSON.stringify({ data: [] }), { status: 200 })
+      }
+      checkoutBody = String(init?.body ?? '')
+      return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/test' }), { status: 200 })
+    })
     const response = await handleApi(
       new Request('http://lumen-academy.test/api/billing/checkout', {
         method: 'POST',
@@ -291,6 +298,8 @@ describe('billing', () => {
     )
     expect(response.status).toBe(200)
     expect(checkoutBody).toContain('allow_promotion_codes=true')
+    expect(checkoutBody).toContain('subscription_data%5Btrial_period_days%5D=7')
+    expect(checkoutBody).toContain('payment_method_collection=always')
   })
 
   it('upgrades the account through the legacy Stripe webhook route', async () => {
