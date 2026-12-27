@@ -58,6 +58,7 @@ export interface PriceCard {
   name: string
   detail: string
   note: string
+  trial: string
 }
 
 export function priceCards(locale: Locale): PriceCard[] {
@@ -72,5 +73,6 @@ export function priceCards(locale: Locale): PriceCard[] {
     detail: t(locale, PLAN_DETAIL[plan.id]),
     note:
       plan.id === 'monthly' ? t(locale, 'pauseSummer') : plan.id === 'annual' ? t(locale, 'annualEquivalent') : t(locale, 'semesterTerm'),
+    trial: t(locale, 'trialNote'),
   }))
 }

@@ -154,13 +154,13 @@ Passwords are PBKDF2-SHA256. New hashes request 600,000 iterations. Deployed Wor
 
 ## 4. Stripe test, then live
 
-1. In the Stripe test dashboard, create recurring prices for monthly ($9.99) and annual ($59.99). Optionally add the semester pass ($29.99).
+1. In the Stripe test dashboard, create recurring prices for monthly ($9.99) and annual ($59.99). Optionally add the semester pass ($29.99). Recurring Checkout sessions start a 7-day trial with `trial_period_days`; a one-time price is left without a trial. No extra Stripe Dashboard trial setting is required.
 2. Put the test secret and those price ids in Worker secrets.
 3. `stripe listen --forward-to http://127.0.0.1:8787/api/billing/webhook` locally, or add an endpoint in the dashboard:
    - URL: `https://<your-worker-host>/api/billing/webhook`
    - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
 4. Copy the endpoint signing secret to `STRIPE_WEBHOOK_SECRET`.
-5. Sign up in the app, choose a plan, and pay with Stripe’s test card `4242 4242 4242 4242`. The webhook sets `plan=pro` on that user. No live charge happens while the secret key starts with `sk_test_`.
+5. Sign up in the app, choose a plan, and enter Stripe’s test card `4242 4242 4242 4242`. The first recurring checkout starts a 7-day trial, collects the card, and the webhook sets `plan=pro` with status `trialing`. Stripe charges the saved card after 7 days unless the subscription is canceled. No live charge happens while the secret key starts with `sk_test_`.
 6. To go live, repeat the price and webhook setup in live mode and replace the secrets with live values. Keep `charged` behavior on Stripe’s side; Lumen never stores card numbers.
 
 Free accounts: 2 decks you create, 20,000 characters per generation, 30 model generations per UTC month. Pro: no deck cap, 80,000 characters, 400 model generations per UTC month. Past those model quotas, Lumen still builds cards with the local extractor.

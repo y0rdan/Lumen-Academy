@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
-import { openPortal, startCheckout } from '../lib/accountApi'
+import { fetchMe, openPortal, startCheckout } from '../lib/accountApi'
 import { isNativeApp } from '../lib/native'
 import { DEFAULT_PRICE_ID, priceCards, type PriceId } from '../lib/pricing'
 import { useApp } from '../state/AppState'
@@ -14,11 +14,18 @@ export function UpgradeModal() {
   const [selected, setSelected] = useState<PriceId>(upgradePrice || DEFAULT_PRICE_ID)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [trialEligible, setTrialEligible] = useState(true)
 
   useEffect(() => {
     if (!upgradeOpen) return
     setSelected(upgradePrice || DEFAULT_PRICE_ID)
     setNote(null)
+    setTrialEligible(true)
+    if (session.mode === 'account') {
+      void fetchMe().then((account) => {
+        if (account && account.trialEligible === false) setTrialEligible(false)
+      })
+    }
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (event: KeyboardEvent) => {
@@ -29,7 +36,7 @@ export function UpgradeModal() {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
     }
-  }, [upgradeOpen, upgradePrice, closeUpgrade])
+  }, [upgradeOpen, upgradePrice, closeUpgrade, session.mode])
 
   if (!upgradeOpen) return null
 
@@ -64,7 +71,12 @@ export function UpgradeModal() {
       openAuth('signin')
       return
     }
-    setNote(t(locale, result.error === 'price_unavailable' ? 'priceUnavailable' : 'billingDisabled'))
+    setNote(
+      t(
+        locale,
+        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'checkoutRetry' : 'billingDisabled',
+      ),
+    )
   }
 
   return (
@@ -119,6 +131,7 @@ export function UpgradeModal() {
                   </span>
                 </span>
                 <span className="mt-1 block text-sm text-muted">{item.note === item.cadence ? item.detail : item.note}</span>
+                {trialEligible ? <span className="mt-1 block text-sm font-semibold text-ember">{item.trial}</span> : null}
               </button>
             )
           })}
@@ -136,7 +149,13 @@ export function UpgradeModal() {
         ) : (
           <div className="mt-4 grid gap-2">
             <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
-              {busy ? t(locale, 'checkoutWorking') : plan === 'pro' && session.mode === 'account' ? t(locale, 'manageBilling') : t(locale, 'checkout')}
+              {busy
+                ? t(locale, 'checkoutWorking')
+                : plan === 'pro' && session.mode === 'account'
+                  ? t(locale, 'manageBilling')
+                  : trialEligible
+                    ? t(locale, 'checkoutTrial')
+                    : t(locale, 'checkout')}
             </button>
           </div>
         )}

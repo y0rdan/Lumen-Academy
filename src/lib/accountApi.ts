@@ -9,6 +9,7 @@ export interface AccountUser {
   plan: Plan
   planStatus: string
   currentPeriodEnd: string | null
+  trialEligible?: boolean
 }
 
 export interface AuthResult {
@@ -74,7 +75,7 @@ export async function syncGuest(snapshot: Pick<Snapshot, 'decks' | 'progress'>):
 
 export async function startCheckout(priceId: PriceId): Promise<
   | { ok: true; url: string }
-  | { ok: false; error: 'billing_disabled' | 'unauthorized' | 'price_unavailable' | 'failed' }
+  | { ok: false; error: 'billing_disabled' | 'unauthorized' | 'price_unavailable' | 'retry' | 'failed' }
 > {
   try {
     const response = await apiFetch('/api/billing/checkout', {
@@ -82,10 +83,11 @@ export async function startCheckout(priceId: PriceId): Promise<
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ priceId }),
     })
-    const data = (await response.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null
+    const data = (await response.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string; retryable?: boolean } | null
     if (response.status === 401) return { ok: false, error: 'unauthorized' }
     if (data?.error === 'price_unavailable') return { ok: false, error: 'price_unavailable' }
     if (data?.error === 'billing_disabled' || response.status === 503) return { ok: false, error: 'billing_disabled' }
+    if (data?.retryable || data?.error === 'stripe_error' || response.status === 502) return { ok: false, error: 'retry' }
     if (data?.ok && data.url) return { ok: true, url: data.url }
     return { ok: false, error: 'failed' }
   } catch {
