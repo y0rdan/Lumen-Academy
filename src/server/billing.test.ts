@@ -33,12 +33,18 @@ function user(patch: Partial<UserRecord> = {}): UserRecord {
   }
 }
 
+function lumenSubscription(id: string, priceId: string, status = 'canceled') {
+  return { id, status, items: { data: [{ price: { id: priceId } }] } }
+}
+
 function stripeMock(options: {
   priceType?: 'recurring' | 'one_time'
   subscriptions?: unknown[]
   emailCustomers?: unknown[]
   emailSubscriptions?: unknown[]
   checkoutBody?: { value: string }
+  failPrices?: boolean
+  failSubscriptions?: boolean
 }) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const href = String(input)
@@ -46,12 +52,14 @@ function stripeMock(options: {
       return new Response(JSON.stringify({ id: 'cus_new' }), { status: 200 })
     }
     if (href.includes('/v1/prices/')) {
+      if (options.failPrices) return new Response(JSON.stringify({ error: { message: 'unavailable' } }), { status: 500 })
       return new Response(JSON.stringify({ id: 'price_monthly', type: options.priceType ?? 'recurring' }), { status: 200 })
     }
     if (href.includes('/v1/customers?')) {
       return new Response(JSON.stringify({ data: options.emailCustomers ?? [] }), { status: 200 })
     }
     if (href.includes('/v1/subscriptions')) {
+      if (options.failSubscriptions) return new Response(JSON.stringify({ error: { message: 'unavailable' } }), { status: 500 })
       const forEmailCustomer = href.includes('cus_old')
       return new Response(JSON.stringify({ data: forEmailCustomer ? (options.emailSubscriptions ?? []) : (options.subscriptions ?? []) }), {
         status: 200,
@@ -93,6 +101,7 @@ describe('pro free trial', () => {
     expect(checkoutBody.value).toContain(`subscription_data%5Btrial_period_days%5D=${TRIAL_PERIOD_DAYS}`)
     expect(checkoutBody.value).toContain('payment_method_collection=always')
     expect(checkoutBody.value).toContain('mode=subscription')
+    expect(checkoutBody.value).toContain('metadata%5Btrial_offered%5D=true')
   })
 
   it('skips the trial when the account already had a subscription', async () => {
@@ -113,7 +122,7 @@ describe('pro free trial', () => {
         body: JSON.stringify({ priceId: 'monthly' }),
       }),
       { STRIPE_SECRET_KEY: 'sk_test_placeholder', STRIPE_PRICE_ID_PRO_MONTHLY: 'price_monthly' },
-      { store, fetchImpl: stripeMock({ checkoutBody, subscriptions: [{ id: 'sub_old' }] }), now: () => now },
+      { store, fetchImpl: stripeMock({ checkoutBody, subscriptions: [lumenSubscription('sub_old', 'price_monthly')] }), now: () => now },
     )
     expect(await response.json()).toMatchObject({ ok: true, trial: false })
     expect(checkoutBody.value).not.toContain('trial_period_days')
@@ -136,7 +145,7 @@ describe('pro free trial', () => {
         fetchImpl: stripeMock({
           checkoutBody,
           emailCustomers: [{ id: 'cus_old' }],
-          emailSubscriptions: [{ id: 'sub_prior', status: 'canceled' }],
+          emailSubscriptions: [lumenSubscription('sub_prior', 'price_annual')],
         }),
         now: () => now,
       },
@@ -181,7 +190,8 @@ describe('pro free trial', () => {
             client_reference_id: 'usr_1',
             customer: 'cus_1',
             subscription: 'sub_1',
-            payment_status: 'no_payment_required',
+            payment_status: 'paid',
+            metadata: { trial_offered: 'true' },
           },
         },
       },
@@ -277,5 +287,104 @@ describe('pro free trial', () => {
     expect(await after.json()).toMatchObject({
       user: { plan: 'pro', planStatus: 'trialing', trialEligible: false, currentPeriodEnd: '2023-11-21T22:13:20.000Z' },
     })
+  })
+
+  it('keeps trialing when checkout.session.completed arrives later with payment_status paid', async () => {
+    const store = new MemoryStore()
+    const now = 1_700_000_000_000
+    await store.createUser(user())
+    await applyStripeEvent(
+      store,
+      {
+        id: 'evt_sub_first',
+        type: 'customer.subscription.created',
+        data: {
+          object: {
+            id: 'sub_1',
+            customer: 'cus_1',
+            status: 'trialing',
+            trial_end: 1_700_604_800,
+            current_period_end: 1_700_604_800,
+            metadata: { user_id: 'usr_1', trial_offered: 'true' },
+          },
+        },
+      },
+      now,
+    )
+    await applyStripeEvent(
+      store,
+      {
+        id: 'evt_checkout_late',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            client_reference_id: 'usr_1',
+            customer: 'cus_1',
+            subscription: 'sub_1',
+            payment_status: 'paid',
+            metadata: { user_id: 'usr_1', trial_offered: 'true' },
+          },
+        },
+      },
+      now,
+    )
+    expect(await store.findUserById('usr_1')).toMatchObject({
+      plan: 'pro',
+      planStatus: 'trialing',
+      currentPeriodEnd: '2023-11-21T22:13:20.000Z',
+    })
+  })
+
+  it('does not treat another app subscription or an incomplete subscription as a used trial', async () => {
+    const store = new MemoryStore()
+    const now = 1_700_000_000_000
+    const created = await signup(store, now)
+    const checkoutBody = { value: '' }
+    const response = await handleApi(
+      new Request('http://lumen-academy.test/api/billing/checkout', {
+        method: 'POST',
+        headers: { cookie: cookiePair(created) },
+        body: JSON.stringify({ priceId: 'monthly' }),
+      }),
+      {
+        STRIPE_SECRET_KEY: 'sk_test_placeholder',
+        STRIPE_PRICE_ID_PRO_MONTHLY: 'price_monthly',
+        STRIPE_PRICE_ID_PRO_ANNUAL: 'price_annual',
+      },
+      {
+        store,
+        fetchImpl: stripeMock({
+          checkoutBody,
+          subscriptions: [lumenSubscription('sub_incomplete', 'price_monthly', 'incomplete')],
+          emailCustomers: [{ id: 'cus_old' }],
+          emailSubscriptions: [
+            lumenSubscription('sub_aegis', 'price_aegis_monthly', 'active'),
+            lumenSubscription('sub_expired', 'price_monthly', 'incomplete_expired'),
+          ],
+        }),
+        now: () => now,
+      },
+    )
+    expect(await response.json()).toMatchObject({ ok: true, trial: true })
+    expect(checkoutBody.value).toContain('subscription_data%5Btrial_period_days%5D=7')
+  })
+
+  it('returns a retryable error when Stripe lookup fails for a trial-eligible user', async () => {
+    const store = new MemoryStore()
+    const now = 1_700_000_000_000
+    const created = await signup(store, now)
+    const checkoutBody = { value: '' }
+    const response = await handleApi(
+      new Request('http://lumen-academy.test/api/billing/checkout', {
+        method: 'POST',
+        headers: { cookie: cookiePair(created) },
+        body: JSON.stringify({ priceId: 'monthly' }),
+      }),
+      { STRIPE_SECRET_KEY: 'sk_test_placeholder', STRIPE_PRICE_ID_PRO_MONTHLY: 'price_monthly' },
+      { store, fetchImpl: stripeMock({ checkoutBody, failSubscriptions: true }), now: () => now },
+    )
+    expect(response.status).toBe(502)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'stripe_error', retryable: true, charged: false })
+    expect(checkoutBody.value).toBe('')
   })
 })

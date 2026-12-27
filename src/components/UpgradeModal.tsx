@@ -71,7 +71,12 @@ export function UpgradeModal() {
       openAuth('signin')
       return
     }
-    setNote(t(locale, result.error === 'price_unavailable' ? 'priceUnavailable' : 'billingDisabled'))
+    setNote(
+      t(
+        locale,
+        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'checkoutRetry' : 'billingDisabled',
+      ),
+    )
   }
 
   return (

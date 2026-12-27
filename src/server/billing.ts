@@ -8,6 +8,8 @@ import { userIsPro } from './store'
 
 const BILLING_MESSAGE = 'Billing is not configured'
 export const TRIAL_PERIOD_DAYS = 7
+const TRIAL_METADATA_KEY = 'trial_offered'
+const IGNORED_SUBSCRIPTION_STATUSES = new Set(['incomplete', 'incomplete_expired'])
 
 export function billingConfigured(env: ApiEnv): boolean {
   return Boolean(
@@ -22,6 +24,14 @@ export function priceEnv(env: ApiEnv, priceId: PriceId): string | null {
   return env.STRIPE_PRICE_ID_PRO_SEMESTER?.trim() || null
 }
 
+export function configuredPriceIds(env: ApiEnv): Set<string> {
+  return new Set(
+    [env.STRIPE_PRICE_ID_PRO_MONTHLY, env.STRIPE_PRICE_ID_PRO_ANNUAL, env.STRIPE_PRICE_ID_PRO_SEMESTER]
+      .map((value) => value?.trim() || '')
+      .filter(Boolean),
+  )
+}
+
 export function hadPriorTrialOrSubscription(user: UserRecord): boolean {
   if (user.stripeSubscriptionId) return true
   if (user.plan === 'pro') return true
@@ -34,6 +44,10 @@ export function trialEligibleFromUser(user: UserRecord): boolean {
 
 function disabled(): Response {
   return json({ ok: false, error: 'billing_disabled', message: BILLING_MESSAGE, charged: false }, 503)
+}
+
+function retryableStripeError(): Response {
+  return json({ ok: false, error: 'stripe_error', retryable: true, charged: false }, 502)
 }
 
 async function stripeRequest(
@@ -72,9 +86,42 @@ async function stripeGet(
   return stripeRequest(env, fetchImpl, 'GET', path)
 }
 
-function listData(payload: Record<string, unknown>): Record<string, unknown>[] {
-  if (!Array.isArray(payload.data)) return []
+function listData(payload: Record<string, unknown> | null): Record<string, unknown>[] {
+  if (!payload || !Array.isArray(payload.data)) return []
   return payload.data.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  return value as Record<string, unknown>
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function subscriptionPriceIds(subscription: Record<string, unknown>): string[] | null {
+  const items = asObject(subscription.items)
+  if (!items || !Array.isArray(items.data)) return null
+  const ids: string[] = []
+  for (const item of listData(items)) {
+    const price = item.price
+    const id = typeof price === 'string' ? price : text(asObject(price)?.id)
+    if (!id) return null
+    ids.push(id)
+  }
+  return ids
+}
+
+export function subscriptionCountsAsPriorTrial(
+  subscription: Record<string, unknown>,
+  appPriceIds: Set<string>,
+): boolean | null {
+  const status = text(subscription.status)
+  if (IGNORED_SUBSCRIPTION_STATUSES.has(status)) return false
+  const priceIds = subscriptionPriceIds(subscription)
+  if (!priceIds) return null
+  return priceIds.some((id) => appPriceIds.has(id))
 }
 
 async function ensureCustomer(
@@ -95,10 +142,11 @@ async function ensureCustomer(
   return id
 }
 
-async function customerHasSubscription(
+async function customerHasAppSubscription(
   env: ApiEnv,
   fetchImpl: typeof fetch,
   customerId: string,
+  appPriceIds: Set<string>,
 ): Promise<boolean | null> {
   const listed = await stripeGet(
     env,
@@ -106,21 +154,27 @@ async function customerHasSubscription(
     `subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`,
   )
   if (!listed.ok) return null
-  return listData(listed.data).length > 0
+  for (const subscription of listData(listed.data)) {
+    const counts = subscriptionCountsAsPriorTrial(subscription, appPriceIds)
+    if (counts === null) return null
+    if (counts) return true
+  }
+  return false
 }
 
-async function emailHasPriorSubscription(
+async function emailHasPriorAppSubscription(
   env: ApiEnv,
   fetchImpl: typeof fetch,
   email: string,
   currentCustomerId: string,
+  appPriceIds: Set<string>,
 ): Promise<boolean | null> {
   const listed = await stripeGet(env, fetchImpl, `customers?email=${encodeURIComponent(email)}&limit=100`)
   if (!listed.ok) return null
   for (const customer of listData(listed.data)) {
     const id = typeof customer.id === 'string' ? customer.id : ''
     if (!id.startsWith('cus_') || id === currentCustomerId) continue
-    const hasSubscription = await customerHasSubscription(env, fetchImpl, id)
+    const hasSubscription = await customerHasAppSubscription(env, fetchImpl, id, appPriceIds)
     if (hasSubscription === null) return null
     if (hasSubscription) return true
   }
@@ -135,19 +189,26 @@ async function priceIsRecurring(env: ApiEnv, fetchImpl: typeof fetch, priceId: s
   return null
 }
 
-async function shouldOfferTrial(
+type TrialDecision = 'offer' | 'skip' | 'retry'
+
+async function decideTrial(
   env: ApiEnv,
   fetchImpl: typeof fetch,
   user: UserRecord,
   customerId: string,
-  recurring: boolean,
-): Promise<boolean> {
-  if (!recurring) return false
-  if (hadPriorTrialOrSubscription(user)) return false
-  const currentHasSubscription = await customerHasSubscription(env, fetchImpl, customerId)
-  if (currentHasSubscription !== false) return false
-  const emailHasSubscription = await emailHasPriorSubscription(env, fetchImpl, user.email, customerId)
-  return emailHasSubscription === false
+  priceId: string,
+): Promise<TrialDecision> {
+  const recurring = await priceIsRecurring(env, fetchImpl, priceId)
+  if (recurring === false) return 'skip'
+  if (hadPriorTrialOrSubscription(user)) return 'skip'
+  if (recurring !== true) return 'retry'
+  const appPriceIds = configuredPriceIds(env)
+  const currentHasSubscription = await customerHasAppSubscription(env, fetchImpl, customerId, appPriceIds)
+  if (currentHasSubscription === null) return 'retry'
+  if (currentHasSubscription) return 'skip'
+  const emailHasSubscription = await emailHasPriorAppSubscription(env, fetchImpl, user.email, customerId, appPriceIds)
+  if (emailHasSubscription === null) return 'retry'
+  return emailHasSubscription ? 'skip' : 'offer'
 }
 
 export async function handleBillingRoutes(
@@ -177,20 +238,23 @@ export async function handleBillingRoutes(
     }
     const customer = await ensureCustomer(env, deps.fetchImpl, store, user, deps.now)
     if (!customer) return json({ ok: false, error: 'stripe_error', charged: false }, 502)
-    const recurring = await priceIsRecurring(env, deps.fetchImpl, price)
-    const offerTrial = recurring === true && (await shouldOfferTrial(env, deps.fetchImpl, user, customer, true))
+    const trialDecision = await decideTrial(env, deps.fetchImpl, user, customer, price)
+    if (trialDecision === 'retry') return retryableStripeError()
+    const offerTrial = trialDecision === 'offer'
     const origin = new URL(request.url).origin
     const fields: Record<string, string> = {
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
       'metadata[user_id]': user.id,
+      [`metadata[${TRIAL_METADATA_KEY}]`]: offerTrial ? 'true' : 'false',
       'line_items[0][price]': price,
       'line_items[0][quantity]': '1',
       allow_promotion_codes: 'true',
       success_url: `${origin}/?checkout=success`,
       cancel_url: `${origin}/?checkout=cancel`,
       'subscription_data[metadata][user_id]': user.id,
+      [`subscription_data[metadata][${TRIAL_METADATA_KEY}]`]: offerTrial ? 'true' : 'false',
     }
     if (offerTrial) {
       fields.payment_method_collection = 'always'
@@ -226,21 +290,18 @@ export async function handleBillingRoutes(
 
 type StripeObject = Record<string, unknown>
 
-function asObject(value: unknown): StripeObject | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  return value as StripeObject
-}
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
 function unixIso(value: unknown): string | null {
   return typeof value === 'number' && Number.isFinite(value) ? new Date(value * 1000).toISOString() : null
 }
 
-function checkoutPlanStatus(object: StripeObject): string {
-  if (text(object.payment_status) === 'no_payment_required') return 'trialing'
+function trialOffered(object: StripeObject): boolean {
+  return text(asObject(object.metadata)?.[TRIAL_METADATA_KEY]) === 'true'
+}
+
+function checkoutPlanStatus(object: StripeObject, user: UserRecord, subscriptionId: string): string {
+  const sameSubscription = !subscriptionId || !user.stripeSubscriptionId || user.stripeSubscriptionId === subscriptionId
+  if (user.planStatus === 'trialing' && sameSubscription) return 'trialing'
+  if (trialOffered(object) || text(object.payment_status) === 'no_payment_required') return 'trialing'
   return 'active'
 }
 
@@ -255,7 +316,7 @@ export async function applyStripeEvent(store: AppStore, event: { id: string; typ
     if (!userId) return
     const user = await store.findUserById(userId)
     if (!user) return
-    const planStatus = checkoutPlanStatus(object)
+    const planStatus = checkoutPlanStatus(object, user, subscription)
     await store.updateUser(user.id, {
       stripeCustomerId: customer || user.stripeCustomerId,
       stripeSubscriptionId: subscription || user.stripeSubscriptionId,

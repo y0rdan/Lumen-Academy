@@ -300,6 +300,7 @@ describe('billing', () => {
     expect(checkoutBody).toContain('allow_promotion_codes=true')
     expect(checkoutBody).toContain('subscription_data%5Btrial_period_days%5D=7')
     expect(checkoutBody).toContain('payment_method_collection=always')
+    expect(checkoutBody).toContain('metadata%5Btrial_offered%5D=true')
   })
 
   it('upgrades the account through the legacy Stripe webhook route', async () => {
