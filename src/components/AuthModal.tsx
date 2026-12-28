@@ -120,12 +120,12 @@ export function AuthModal() {
     view === 'signup' ? t(app.locale, 'createAccount') : view === 'forgot' ? t(app.locale, 'forgotPassword') : view === 'reset' ? t(app.locale, 'resetPassword') : view === 'account' ? t(app.locale, 'account') : t(app.locale, 'signIn')
 
   return (
-    <div className="modal-scrim fixed inset-0 z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={app.closeAuth}>
+    <div className="modal-scrim fixed z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={app.closeAuth}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-5 shadow-2xl sm:p-6"
+        className="modal-panel w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-5 shadow-2xl sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
