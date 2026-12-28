@@ -8,11 +8,14 @@ import '@fontsource/outfit/400.css'
 import '@fontsource/outfit/500.css'
 import '@fontsource/outfit/600.css'
 import { App } from './App'
+import { applyMotionDocumentState } from './lib/motion'
 import { isNativeApp } from './lib/native'
 import { initNativeShell } from './native'
 import { AppProvider } from './state/AppState'
 import { initKeyboardAvoidance } from './lib/keyboard'
 import './index.css'
+
+applyMotionDocumentState()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   window.addEventListener('load', () => {
