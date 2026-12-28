@@ -214,7 +214,7 @@ export function resolveCert(code: unknown, title?: unknown): string {
 }
 export function sanitizeDeckName(title: unknown): string {
   if (typeof title !== 'string') return ''
-  return title.replace(/<\/?deck_name>/gi, '').replace(/\s+/g, ' ').trim().slice(0, 120)
+  return title.replace(/<\/?\s*(?:deck_name|user_source)\s*>/gi, '').replace(/\s+/g, ' ').trim().slice(0, 120)
 }
 export function deckNamePromptBlock(title: unknown, locale: Locale): string {
   const deckName = sanitizeDeckName(title)

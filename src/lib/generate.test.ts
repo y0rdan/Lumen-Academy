@@ -28,8 +28,8 @@ describe('deck generation fallback', () => {
     if (!result.ok) return
     expect(result.title).toBe('Synapses')
     expect(result.cards.length).toBeGreaterThanOrEqual(4)
-    expect(result.cards.some((card) => /firewall|phishing|cia/i.test(`${card.front} ${card.back}`))).toBe(true)
-    expect(result.cards.some((card) => /MFA/.test(card.front))).toBe(true)
+    expect(result.cards.some((card) => /photosynthesis|chlorophyll|atp/i.test(`${card.front} ${card.back}`))).toBe(true)
+    expect(result.cards.some((card) => /ATP/.test(card.front))).toBe(true)
   })
 
   it('parses the Spanish sample notes', () => {
@@ -37,7 +37,7 @@ describe('deck generation fallback', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.title).toBe('Sinapsis')
-    expect(result.cards.some((card) => /MFA/i.test(card.front))).toBe(true)
+    expect(result.cards.some((card) => /ATP|fotosíntesis|clorofila/i.test(`${card.front} ${card.back}`))).toBe(true)
   })
 
   it('rejects empty and too-short notes', () => {
@@ -53,7 +53,7 @@ describe('deck generation fallback', () => {
       { sourceType: 'youtube', language: 'en', youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' },
       { resolveTitle: async () => 'Photosynthesis basics' },
     )
-    expect(result).toEqual({ ok: false, error: 'captions' })
+    expect(result).toEqual({ ok: false, error: 'disabled' })
     if (result.ok) expect(result.cards).toHaveLength(0)
   })
 
@@ -138,10 +138,6 @@ The Declaration of Independence was signed in 1776.
       youtubeUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
       text: SAMPLE_NOTES_EN,
     })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.demo).toBe(false)
-    expect(result.fallback).toBe(true)
-    expect(result.cards.some((card) => /firewall|phishing|mfa/i.test(card.front))).toBe(true)
+    expect(result).toEqual({ ok: false, error: 'disabled' })
   })
 })

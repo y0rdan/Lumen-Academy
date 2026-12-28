@@ -4,6 +4,12 @@ import { apiFetch } from './apiClient'
 import { buildGeneration, type GenerateFailure, type GenerateInput, type GenerateResult } from './generate'
 import { inputCap, type PriceId } from './pricing'
 
+async function localOfflineDeck(input: GenerateInput, extra: Partial<Extract<GenerateResult, { ok: true }>> = {}): Promise<GenerateResult> {
+  const local = await buildGeneration(input)
+  if (!local.ok) return local
+  return { ...local, fallback: true, offlineFallback: true, ...extra }
+}
+
 export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): Promise<GenerateResult> {
   const text = typeof input.text === 'string' ? input.text : ''
   const cap = inputCap(plan)
@@ -17,13 +23,13 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
     if (response.status === 401) {
       const denied = (await response.json().catch(() => null)) as GenerateFailure | null
       if (denied?.error === 'sign_in_required') {
-        const local = await buildGeneration(input)
-        if (local.ok) return { ...local, signInRequired: true }
+        const local = await localOfflineDeck(input, { signInRequired: true })
+        if (local.ok) return local
         return { ok: false, error: 'sign_in_required' }
       }
     }
     if (response.status === 429) {
-      const local = await buildGeneration(input)
+      const local = await localOfflineDeck(input)
       if (local.ok) return local
       return { ok: false, error: 'rate_limited' }
     }
@@ -37,7 +43,7 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
     if (!data || typeof data !== 'object' || !('ok' in data)) throw new Error('bad payload')
     return data
   } catch {
-    return buildGeneration(input)
+    return localOfflineDeck(input)
   }
 }
 
@@ -94,4 +100,3 @@ export async function requestCheckout(priceId: PriceId): Promise<{ charged: bool
     return { charged: false }
   }
 }
-

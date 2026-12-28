@@ -3,9 +3,10 @@ import sql0001 from '../../migrations/0001_init.sql?raw'
 import sql0002 from '../../migrations/0002_exam_study_guide.sql?raw'
 import sql0003 from '../../migrations/0003_password_iterations.sql?raw'
 import sql0004 from '../../migrations/0004_deck_cert.sql?raw'
+import sql0005 from '../../migrations/0005_generation_cache.sql?raw'
 import wranglerConfig from '../../wrangler.toml?raw'
 
-const migrations = [sql0001, sql0002, sql0003, sql0004]
+const migrations = [sql0001, sql0002, sql0003, sql0004, sql0005]
 const schema = migrations.join('\n')
 
 describe('D1 migrations', () => {
@@ -27,6 +28,7 @@ describe('D1 migrations', () => {
     expect(sql0002).toMatch(/CREATE TABLE IF NOT EXISTS missed_questions/)
     expect(sql0003).toMatch(/ALTER TABLE users ADD COLUMN password_iterations INTEGER NOT NULL DEFAULT 100000/)
     expect(sql0004).toMatch(/ALTER TABLE decks ADD COLUMN cert TEXT NOT NULL DEFAULT ''/)
+    expect(sql0005).toMatch(/CREATE TABLE IF NOT EXISTS generation_cache/)
   })
 
   it('covers every table and column current Worker queries expect', () => {
@@ -43,6 +45,7 @@ describe('D1 migrations', () => {
       'usage_events',
       'stripe_events',
       'rate_limits',
+      'generation_cache',
     ]) {
       expect(schema).toMatch(new RegExp(`CREATE TABLE IF NOT EXISTS ${name}`))
     }

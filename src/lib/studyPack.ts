@@ -1,5 +1,6 @@
 import { mapTopicToDomain } from '../data/certs'
 import type { ExamQuestion, GuideSection, Locale, StudyGuide } from '../types'
+import { isNearDuplicate, normalizeForDedupe } from './chunks'
 import { seededShuffle } from './seed'
 
 export interface PackCard {
@@ -410,13 +411,11 @@ export function isExamQuestion(value: ExamQuestion | null): value is ExamQuestio
 }
 
 export function preferExam(model: ExamQuestion[] | undefined, local: ExamQuestion[]): ExamQuestion[] {
-  const valid = (model ?? []).filter(isExamQuestion)
+  const valid = mergeExamQuestions([(model ?? []).filter(isExamQuestion)])
   if (valid.length >= 3) return valid.slice(0, MAX_QUESTIONS)
-  const seen = new Set(valid.map((question) => question.prompt.toLowerCase()))
   const merged = [...valid]
   for (const question of local) {
-    if (!isExamQuestion(question) || seen.has(question.prompt.toLowerCase())) continue
-    seen.add(question.prompt.toLowerCase())
+    if (!isExamQuestion(question) || merged.some((existing) => isNearDuplicate(existing.prompt, question.prompt))) continue
     merged.push(question)
     if (merged.length >= MAX_QUESTIONS) break
   }
@@ -431,16 +430,13 @@ export function preferGuide(model: StudyGuide | null | undefined, local: StudyGu
 }
 
 export function mergeExamQuestions(groups: ExamQuestion[][], cap = MAX_QUESTIONS): ExamQuestion[] {
-  const seen = new Set<string>()
   const out: ExamQuestion[] = []
   const longest = groups.reduce((max, group) => Math.max(max, group.length), 0)
   for (let index = 0; index < longest && out.length < cap; index += 1) {
     for (const group of groups) {
       const question = group[index]
       if (!question || !isExamQuestion(question)) continue
-      const key = question.prompt.toLowerCase()
-      if (seen.has(key)) continue
-      seen.add(key)
+      if (out.some((existing) => isNearDuplicate(existing.prompt, question.prompt))) continue
       out.push(question)
       if (out.length >= cap) break
     }
@@ -502,8 +498,11 @@ export function readModelExtras(value: unknown): { examQuestions: ExamQuestion[]
       texts.push(clean)
     }
     if (texts.length !== 4 || prompt.length < 8) continue
-    const correctIndex = typeof question.correctIndex === 'number' ? question.correctIndex : 0
-    if (correctIndex < 0 || correctIndex > 3) continue
+    if (typeof question.correctIndex !== 'number' || !Number.isInteger(question.correctIndex)) continue
+    const correctIndex = question.correctIndex
+    if (correctIndex < 0 || correctIndex >= texts.length) continue
+    const correctText = texts[correctIndex] ?? ''
+    if (!correctText || isNearDuplicate(correctText, prompt) || normalizeForDedupe(correctText) === normalizeForDedupe(prompt)) continue
     const id = stableId('q', prompt)
     const choices = texts.map((text, index) => ({ id: index === correctIndex ? `${id}:ok` : `${id}:d${index}`, text }))
     const explanation = typeof question.explanation === 'string' ? clip(question.explanation, 500) : texts[correctIndex]
@@ -516,7 +515,9 @@ export function readModelExtras(value: unknown): { examQuestions: ExamQuestion[]
       explanation: explanation || texts[correctIndex],
       topic,
     }
-    if (isExamQuestion(built)) examQuestions.push(built)
+    if (isExamQuestion(built) && !examQuestions.some((existing) => isNearDuplicate(existing.prompt, built.prompt))) {
+      examQuestions.push(built)
+    }
     if (examQuestions.length >= MAX_QUESTIONS) break
   }
 

@@ -114,8 +114,17 @@ export interface AppStore {
   releaseStripeEvent(id: string): Promise<void>
   countGenerations(filter: UsageFilter): Promise<number>
   recordGeneration(event: { id: string; userId: string | null; ipHash: string | null; createdAt: string }): Promise<void>
+  reserveGeneration(
+    event: { id: string; userId: string | null; ipHash: string | null; createdAt: string },
+    cap: number,
+    since: string,
+  ): Promise<boolean>
+  releaseGeneration(id: string): Promise<void>
+  getGenerationCache(cacheKey: string): Promise<string | null>
+  putGenerationCache(cacheKey: string, payload: string, createdAt: string): Promise<void>
   hitRate(key: string, limit: number, windowMs: number, now: number): Promise<RateHit>
   peekRate(key: string, limit: number, windowMs: number, now: number): Promise<RateHit>
+  releaseRate(key: string, windowMs: number, now: number): Promise<void>
   clearRate(key: string): Promise<void>
   touchSession(id: string, expiresAt: string): Promise<void>
   deleteAccount(userId: string): Promise<void>
@@ -133,6 +142,7 @@ export class MemoryStore implements AppStore {
   progress = new Map<string, Progress>()
   events = new Map<string, string>()
   usage: Array<{ id: string; userId: string | null; ipHash: string | null; createdAt: string }> = []
+  cache = new Map<string, string>()
   rates = new Map<string, { start: number; count: number }>()
 
   async createUser(user: UserRecord): Promise<'ok' | 'exists'> {
@@ -285,6 +295,33 @@ export class MemoryStore implements AppStore {
     this.usage.push(event)
   }
 
+  async reserveGeneration(
+    event: { id: string; userId: string | null; ipHash: string | null; createdAt: string },
+    cap: number,
+    since: string,
+  ): Promise<boolean> {
+    const used = this.usage.filter((item) => {
+      if (item.createdAt < since) return false
+      if (event.userId) return item.userId === event.userId
+      return Boolean(event.ipHash) && item.ipHash === event.ipHash
+    }).length
+    if (used >= cap) return false
+    this.usage.push(event)
+    return true
+  }
+
+  async releaseGeneration(id: string): Promise<void> {
+    this.usage = this.usage.filter((event) => event.id !== id)
+  }
+
+  async getGenerationCache(cacheKey: string): Promise<string | null> {
+    return this.cache.get(cacheKey) ?? null
+  }
+
+  async putGenerationCache(cacheKey: string, payload: string, _createdAt: string): Promise<void> {
+    this.cache.set(cacheKey, payload)
+  }
+
   async hitRate(key: string, limit: number, windowMs: number, now: number): Promise<RateHit> {
     this.purgeRates(now)
     const current = this.rates.get(key)
@@ -307,6 +344,14 @@ export class MemoryStore implements AppStore {
       return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((current.start + windowMs - now) / 1000)) }
     }
     return { allowed: true, retryAfterSec: 0 }
+  }
+
+  async releaseRate(key: string, windowMs: number, now: number): Promise<void> {
+    this.purgeRates(now)
+    const current = this.rates.get(key)
+    if (!current || now - current.start >= windowMs) return
+    current.count = Math.max(0, current.count - 1)
+    if (current.count === 0) this.rates.delete(key)
   }
 
   async clearRate(key: string): Promise<void> {
@@ -684,6 +729,59 @@ export class D1Store implements AppStore {
       .run()
   }
 
+  async reserveGeneration(
+    event: { id: string; userId: string | null; ipHash: string | null; createdAt: string },
+    cap: number,
+    since: string,
+  ): Promise<boolean> {
+    const result = await this.db
+      .prepare(
+        `INSERT INTO usage_events (id, user_id, ip_hash, kind, created_at)
+         SELECT ?, ?, ?, 'generate', ?
+         WHERE (
+           SELECT COUNT(*) FROM usage_events
+           WHERE kind = 'generate' AND created_at >= ?
+             AND ((? IS NOT NULL AND user_id = ?) OR (? IS NULL AND ip_hash = ?))
+         ) < ?`,
+      )
+      .bind(
+        event.id,
+        event.userId,
+        event.ipHash,
+        event.createdAt,
+        since,
+        event.userId,
+        event.userId,
+        event.userId,
+        event.ipHash,
+        cap,
+      )
+      .run()
+    return Number(result.meta?.changes ?? 0) > 0
+  }
+
+  async releaseGeneration(id: string): Promise<void> {
+    await this.db.prepare('DELETE FROM usage_events WHERE id = ?').bind(id).run()
+  }
+
+  async getGenerationCache(cacheKey: string): Promise<string | null> {
+    const row = await this.db
+      .prepare('SELECT payload FROM generation_cache WHERE cache_key = ?')
+      .bind(cacheKey)
+      .first<{ payload: string }>()
+    return row?.payload ?? null
+  }
+
+  async putGenerationCache(cacheKey: string, payload: string, createdAt: string): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO generation_cache (cache_key, payload, created_at) VALUES (?, ?, ?)
+         ON CONFLICT(cache_key) DO UPDATE SET payload = excluded.payload, created_at = excluded.created_at`,
+      )
+      .bind(cacheKey, payload, createdAt)
+      .run()
+  }
+
   async hitRate(key: string, limit: number, windowMs: number, now: number): Promise<RateHit> {
     const windowStart = now - (now % windowMs)
     await this.purgeRates(now)
@@ -716,6 +814,17 @@ export class D1Store implements AppStore {
       return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((windowStart + windowMs - now) / 1000)) }
     }
     return { allowed: true, retryAfterSec: 0 }
+  }
+
+  async releaseRate(key: string, windowMs: number, now: number): Promise<void> {
+    const windowStart = now - (now % windowMs)
+    await this.db
+      .prepare(
+        `UPDATE rate_limits SET count = CASE WHEN count > 0 THEN count - 1 ELSE 0 END
+         WHERE bucket = ? AND window_start = ?`,
+      )
+      .bind(key, windowStart)
+      .run()
   }
 
   async clearRate(key: string): Promise<void> {
