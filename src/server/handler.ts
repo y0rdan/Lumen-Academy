@@ -109,7 +109,10 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
   if (request.method === 'OPTIONS') return json({ ok: true })
 
   if (pathname === '/api/health' && request.method === 'GET') {
-    return json({ ok: true })
+    return json({
+      ok: true,
+      llmConfigured: Boolean(llmApiKey(env)) && !generationDisabled(env),
+    })
   }
 
   if (pathname === '/api/checkout' && request.method === 'POST') {

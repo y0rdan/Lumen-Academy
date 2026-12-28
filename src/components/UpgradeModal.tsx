@@ -9,16 +9,36 @@ import { cx } from '../lib/cx'
 
 const features = ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4', 'proFeature5'] as const
 
+function checkoutErrorKey(error: 'billing_disabled' | 'unauthorized' | 'price_unavailable' | 'retry' | 'failed') {
+  if (error === 'price_unavailable') return 'priceUnavailable' as const
+  if (error === 'retry' || error === 'failed') return 'checkoutRetry' as const
+  return 'billingDisabled' as const
+}
+
 export function UpgradeModal() {
-  const { upgradeOpen, upgradePrice, closeUpgrade, locale, plan, session, openAuth } = useApp()
+  const {
+    upgradeOpen,
+    upgradePrice,
+    closeUpgrade,
+    locale,
+    plan,
+    session,
+    openAuth,
+    checkoutIntent,
+    checkoutResuming,
+    upgradeCheckoutError,
+    rememberCheckoutIntent,
+    clearCheckoutIntent,
+  } = useApp()
   const [selected, setSelected] = useState<PriceId>(upgradePrice || DEFAULT_PRICE_ID)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const checkoutBusy = busy || checkoutResuming
   const [trialEligible, setTrialEligible] = useState(true)
 
   useEffect(() => {
     if (!upgradeOpen) return
-    setSelected(upgradePrice || DEFAULT_PRICE_ID)
+    setSelected(upgradePrice || checkoutIntent || DEFAULT_PRICE_ID)
     setNote(null)
     setTrialEligible(true)
     if (session.mode === 'account') {
@@ -36,20 +56,23 @@ export function UpgradeModal() {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
     }
-  }, [upgradeOpen, upgradePrice, closeUpgrade, session.mode])
+  }, [upgradeOpen, upgradePrice, checkoutIntent, closeUpgrade, session.mode])
 
   if (!upgradeOpen) return null
 
   const nativeBilling = isNativeApp()
+  const visibleError = note ?? (upgradeCheckoutError ? t(locale, upgradeCheckoutError) : null)
 
   const checkout = async () => {
     if (nativeBilling) return
     if (session.mode !== 'account') {
+      rememberCheckoutIntent(selected)
       closeUpgrade()
       openAuth('signin')
       return
     }
     setBusy(true)
+    setNote(null)
     if (plan === 'pro' && session.mode === 'account') {
       const portal = await openPortal()
       setBusy(false)
@@ -63,29 +86,26 @@ export function UpgradeModal() {
     const result = await startCheckout(selected)
     setBusy(false)
     if (result.ok) {
+      clearCheckoutIntent()
       window.location.assign(result.url)
       return
     }
     if (result.error === 'unauthorized') {
+      rememberCheckoutIntent(selected)
       closeUpgrade()
       openAuth('signin')
       return
     }
-    setNote(
-      t(
-        locale,
-        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'checkoutRetry' : 'billingDisabled',
-      ),
-    )
+    setNote(t(locale, checkoutErrorKey(result.error)))
   }
 
   return (
-    <div className="modal-scrim fixed inset-0 z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={closeUpgrade}>
+    <div className="modal-scrim fixed z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={closeUpgrade}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="upgrade-title"
-        className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+        className="modal-panel w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -148,8 +168,14 @@ export function UpgradeModal() {
           <p className="mt-4 text-sm leading-relaxed text-muted">{t(locale, 'nativeBillingHint')}</p>
         ) : (
           <div className="mt-4 grid gap-2">
-            <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
-              {busy
+            <button
+              type="button"
+              className={`${primaryBtn} btn-block`}
+              data-testid="upgrade-checkout"
+              onClick={() => void checkout()}
+              disabled={checkoutBusy}
+            >
+              {checkoutBusy
                 ? t(locale, 'checkoutWorking')
                 : plan === 'pro' && session.mode === 'account'
                   ? t(locale, 'manageBilling')
@@ -159,9 +185,15 @@ export function UpgradeModal() {
             </button>
           </div>
         )}
-        <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
-          {note ?? (nativeBilling ? t(locale, 'nativeBillingTitle') : t(locale, 'finePrint'))}
-        </p>
+        {visibleError ? (
+          <p className="banner banner-error mt-3" role="alert" data-testid="upgrade-checkout-error">
+            {visibleError}
+          </p>
+        ) : (
+          <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
+            {nativeBilling ? t(locale, 'nativeBillingTitle') : t(locale, 'finePrint')}
+          </p>
+        )}
       </div>
     </div>
   )

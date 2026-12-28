@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { StatusBar, Style } from '@capacitor/status-bar'
+import { setNativeKeyboardHeight } from './lib/keyboard'
 
 export async function initNativeShell(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
@@ -16,8 +17,20 @@ export async function initNativeShell(): Promise<void> {
     // Status bar APIs are unavailable in some simulator hosts.
   }
   try {
-    await Keyboard.setResizeMode({ mode: KeyboardResize.Body })
+    await Keyboard.setResizeMode({ mode: KeyboardResize.Native })
     await Keyboard.setScroll({ isDisabled: false })
+    await Keyboard.addListener('keyboardWillShow', (info) => {
+      setNativeKeyboardHeight(info.keyboardHeight)
+    })
+    await Keyboard.addListener('keyboardDidShow', (info) => {
+      setNativeKeyboardHeight(info.keyboardHeight)
+    })
+    await Keyboard.addListener('keyboardWillHide', () => {
+      setNativeKeyboardHeight(0)
+    })
+    await Keyboard.addListener('keyboardDidHide', () => {
+      setNativeKeyboardHeight(0)
+    })
   } catch {
     // Keyboard plugin is optional if the native bridge is missing.
   }

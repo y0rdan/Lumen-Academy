@@ -73,17 +73,60 @@ describe('transport and browser guards', () => {
     expect(webhook.status).not.toBe(403)
   })
 
-  it('does not advertise Stripe or health configuration', async () => {
-    const health = await handleApi(new Request('http://lumen-academy.test/api/health'), { LLM_API_KEY: 'secret', APP_ENV: 'production' })
-    expect(await health.json()).toEqual({ ok: true })
-    expect(health.headers.get('strict-transport-security')).toBe(HSTS)
+  it('reports model availability on health without exposing secrets', async () => {
+    const configured = await handleApi(new Request('http://lumen-academy.test/api/health'), { LLM_API_KEY: 'secret', APP_ENV: 'production' })
+    const configuredBody = await configured.json()
+    expect(configuredBody).toEqual({ ok: true, llmConfigured: true })
+    expect(JSON.stringify(configuredBody)).not.toContain('secret')
+    expect(configured.headers.get('strict-transport-security')).toBe(HSTS)
+
+    const openRouter = await handleApi(new Request('http://lumen-academy.test/api/health'), { Open_router_API: 'router-secret' })
+    expect(await openRouter.json()).toEqual({ ok: true, llmConfigured: true })
+
+    const disabled = await handleApi(
+      new Request('http://lumen-academy.test/api/health'),
+      { LLM_API_KEY: 'secret', DISABLE_GENERATION: 'true' },
+    )
+    expect(await disabled.json()).toEqual({ ok: true, llmConfigured: false })
+
+    const missing = await handleApi(new Request('http://lumen-academy.test/api/health'), { APP_ENV: 'production' })
+    expect(await missing.json()).toEqual({ ok: true, llmConfigured: false })
+
     const checkout = await handleApi(
       new Request('http://lumen-academy.test/api/checkout', { method: 'POST', body: JSON.stringify({ priceId: 'monthly' }) }),
       { STRIPE_SECRET_KEY: 'sk_test_secret' },
     )
     const body = (await checkout.json()) as Record<string, unknown>
+    expect(checkout.status).toBe(404)
     expect(body.stripeKeyPresent).toBeUndefined()
-    expect(body.charged).toBe(false)
+    expect(body.charged).toBeUndefined()
+    expect(JSON.stringify(body)).not.toContain('sk_test_secret')
+  })
+
+  it('keeps Capacitor CORS on /api/health', async () => {
+    const health = await worker.fetch(
+      new Request('https://lumen-academy.test/api/health', {
+        headers: { origin: 'capacitor://localhost' },
+      }),
+      { APP_URL: 'https://lumen-academy.test', LLM_API_KEY: 'secret' },
+    )
+    expect(health.status).toBe(200)
+    expect(health.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
+    expect(health.headers.get('access-control-allow-credentials')).toBe('true')
+    expect(await health.json()).toEqual({ ok: true, llmConfigured: true })
+
+    const preflight = await worker.fetch(
+      new Request('https://lumen-academy.test/api/health', {
+        method: 'OPTIONS',
+        headers: {
+          origin: 'capacitor://localhost',
+          'access-control-request-method': 'GET',
+        },
+      }),
+      { APP_URL: 'https://lumen-academy.test' },
+    )
+    expect(preflight.status).toBe(200)
+    expect(preflight.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
   })
 })
 
