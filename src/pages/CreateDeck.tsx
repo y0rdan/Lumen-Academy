@@ -1,6 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Field, fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
+import { resolveCert } from '../data/certs'
 import { SAMPLE_NOTES_EN, SAMPLE_NOTES_ES } from '../data/samples'
 import { t, type MessageKey } from '../i18n'
 import { fetchHealth, generateDeck } from '../lib/clientApi'
@@ -130,7 +131,7 @@ export function CreateDeck() {
         text,
         title: nextTitle || undefined,
         language: app.locale,
-        cert: '',
+        cert: resolveCert('', nextTitle),
       },
       app.plan,
     )
@@ -174,7 +175,7 @@ export function CreateDeck() {
       language: draft.language,
       source: draft.source,
       sourceLabel: draft.sourceLabel,
-      cert: '',
+      cert: resolveCert('', draft.title),
       demo: draft.demo,
       createdAt: new Date().toISOString(),
       cards: cards.map((card) => ({
@@ -414,6 +415,7 @@ function toDraft(result: GenerateSuccess): Draft {
     language: result.language,
     title: result.title,
     cards: result.cards,
+    cert: resolveCert('', result.title),
   })
   return {
     title: result.title,

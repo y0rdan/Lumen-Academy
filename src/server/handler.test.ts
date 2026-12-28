@@ -49,6 +49,12 @@ describe('generate API', () => {
     const successBody = (await success.json()) as { fallback: boolean; title: string }
     expect(successBody.fallback).toBe(false)
     expect(successBody.title).toBe('Synapses')
+    const sent = JSON.parse(String((good.mock.calls[0] as unknown as [string, RequestInit])[1].body)) as {
+      messages?: Array<{ role?: string; content?: string }>
+    }
+    const userPrompt = sent.messages?.find((message) => message.role === 'user')?.content ?? ''
+    expect(userPrompt).toContain('<deck_name>\nSynapses\n</deck_name>')
+    expect(userPrompt).toContain('If the deck name is not an exam name, keep general study questions grounded in the source.')
 
     const junk = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'nope' } }] }), { status: 200 }))
     const fallback = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk })
@@ -56,6 +62,47 @@ describe('generate API', () => {
     expect(fallbackBody.ok).toBe(true)
     expect(fallbackBody.fallback).toBe(true)
     expect(fallbackBody.cards.length).toBeGreaterThanOrEqual(4)
+  })
+
+  it('sends the deck name to the model and infers exam style when cert is omitted', async () => {
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body)) as { messages?: Array<{ role?: string; content?: string }> }
+      const userPrompt = payload.messages?.find((message) => message.role === 'user')?.content ?? ''
+      expect(userPrompt).toContain('<deck_name>\nsc-100\n</deck_name>')
+      expect(userPrompt).toContain('Microsoft SC-100 (SC-100)')
+      expect(userPrompt).toContain('style of that specific exam')
+      expect(userPrompt).toContain('source notes remain the only source of facts')
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: 'SC-100',
+                  cards: [
+                    { front: 'One', back: 'First answer', explanation: 'From the source.' },
+                    { front: 'Two', back: 'Second answer', explanation: 'Also from the source.' },
+                    { front: 'Three', back: 'Third answer', explanation: 'Still from the source.' },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      )
+    })
+    const response = await handleApi(
+      new Request('http://lumen-academy.test/api/generate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sourceType: 'notes', language: 'en', text: SAMPLE_NOTES_EN, title: 'sc-100' }),
+      }),
+      { LLM_API_KEY: 'test-key' },
+      { fetchImpl, store: new MemoryStore() },
+    )
+    expect(response.status).toBe(200)
+    expect(fetchImpl).toHaveBeenCalled()
   })
 
   it('does not build cards when a YouTube link has no captions', async () => {
