@@ -204,8 +204,20 @@ export function CreateDeck() {
           <h1 className="font-display text-4xl sm:text-5xl">{t(app.locale, 'createTitle')}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'createBody')}</p>
         </div>
-        <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
+          <span
+            data-testid="create-model-tier"
+            className={cx(
+              'rounded-full px-3 py-1 text-xs font-semibold',
+              app.plan === 'pro' ? 'bg-gold-soft text-ink' : 'bg-card text-muted',
+            )}
+          >
+            {t(app.locale, app.plan === 'pro' ? 'createProModel' : 'createStandardModel')}
+          </span>
+        </div>
       </div>
+      <p className="text-sm text-muted">{t(app.locale, app.plan === 'pro' ? 'createProModelHint' : 'createUpgradeModel')}</p>
       <p className="text-sm text-muted">{t(app.locale, 'languageNote')}</p>
 
       <div className="grid gap-3 sm:grid-cols-3">
