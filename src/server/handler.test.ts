@@ -45,7 +45,8 @@ describe('generate API', () => {
         { status: 200 },
       ),
     )
-    const success = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: good })
+    const store = new MemoryStore()
+    const success = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: good, store })
     const successBody = (await success.json()) as { fallback: boolean; title: string }
     expect(successBody.fallback).toBe(false)
     expect(successBody.title).toBe('Synapses')
@@ -57,7 +58,7 @@ describe('generate API', () => {
     expect(userPrompt).toContain('If the deck name is not an exam name, keep general study questions grounded in the source.')
 
     const junk = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'nope' } }] }), { status: 200 }))
-    const fallback = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk })
+    const fallback = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk, store: new MemoryStore() })
     const fallbackBody = (await fallback.json()) as { ok: boolean; fallback: boolean; cards: unknown[] }
     expect(fallbackBody.ok).toBe(true)
     expect(fallbackBody.fallback).toBe(true)
@@ -119,9 +120,9 @@ describe('generate API', () => {
       {},
       { fetchImpl },
     )
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(503)
     const body = (await response.json()) as { ok: boolean; error?: string; cards?: unknown }
-    expect(body).toEqual({ ok: false, error: 'captions' })
+    expect(body).toEqual({ ok: false, error: 'disabled' })
     expect(body.cards).toBeUndefined()
     expect(fetchImpl).not.toHaveBeenCalled()
   })
@@ -213,8 +214,8 @@ describe('generate API', () => {
       {},
       { fetchImpl },
     )
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({ ok: false, error: 'bad_url' })
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'disabled' })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
@@ -237,8 +238,9 @@ describe('generate API', () => {
       {},
       { fetchImpl },
     )
-    expect(response.status).toBe(200)
-    expect(fetchImpl).toHaveBeenCalledOnce()
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'disabled' })
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 })
 

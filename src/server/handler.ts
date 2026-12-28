@@ -1,4 +1,4 @@
-import { buildGeneration, type GenerateInput } from '../lib/generate'
+import { buildGeneration, type GenerateInput, type LlmDraft } from '../lib/generate'
 import { FREE_MONTHLY_GENERATIONS, PRO_MONTHLY_GENERATIONS } from '../lib/pricing'
 import { FREE_INPUT_CAP, PRO_INPUT_CAP } from '../lib/pricing'
 import { handleAuthRoutes, type AuthLimits } from './authRoutes'
@@ -13,7 +13,7 @@ import {
   type ApiEnv,
 } from './guards'
 import { clientIp, csrfBlocked, json, sessionSecret } from './http'
-import { completeWithLlm, llmApiKey } from './llm'
+import { completeWithLlm, generationCacheKey, llmApiKey, selectGenerationModels, type LlmRuntime } from './llm'
 import { readUser } from './session'
 import { createStore, type AppStore } from './store'
 
@@ -26,6 +26,7 @@ export interface ApiDeps {
   store?: AppStore
   limits?: AuthLimits & { generate?: number }
   log?: (message: string) => void
+  llmRuntime?: LlmRuntime
 }
 
 function oembedUrl(canonicalWatchUrl: string): string | null {
@@ -91,11 +92,23 @@ async function guestDaily(
   user: { id: string } | null,
   kind: string,
   now: number,
-): Promise<Response | null> {
-  if (user) return null
-  const hit = await store.hitRate(await rateBucket(env, kind, request), GUEST_DAILY, DAY_MS, now)
-  if (hit.allowed) return null
-  return json({ ok: false, error: 'sign_in_required', retryAfterSec: hit.retryAfterSec }, 401)
+): Promise<{ blocked: Response | null; reserved: boolean; key: string | null }> {
+  if (user) return { blocked: null, reserved: false, key: null }
+  const key = await rateBucket(env, kind, request)
+  const hit = await store.hitRate(key, GUEST_DAILY, DAY_MS, now)
+  if (hit.allowed) return { blocked: null, reserved: true, key }
+  return { blocked: json({ ok: false, error: 'sign_in_required', retryAfterSec: hit.retryAfterSec }, 401), reserved: false, key }
+}
+
+function readCachedDraft(payload: string | null): LlmDraft | null {
+  if (!payload) return null
+  try {
+    const parsed = JSON.parse(payload) as LlmDraft
+    if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length < 3) return null
+    return parsed
+  } catch {
+    return null
+  }
 }
 
 export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDeps = {}): Promise<Response> {
@@ -226,42 +239,92 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       return json({ ok: false, error: 'too_long', limit: plan === 'pro' ? PRO_INPUT_CAP : FREE_INPUT_CAP }, 413)
     }
     const key = llmApiKey(env)
+    let guestReserved = false
+    let guestKey: string | null = null
     if (key) {
       const guest = await guestDaily(request, env, store, user, 'gen-guest', now)
-      if (guest) return guest
+      if (guest.blocked) return guest.blocked
+      guestReserved = guest.reserved
+      guestKey = guest.key
     }
     let quotaExceeded = false
+    let reservationId: string | null = null
+    const ipHash = user ? null : (await rateBucket(env, 'usage', request)).slice('usage:'.length)
     if (key) {
-      const ipHash = user ? null : (await rateBucket(env, 'usage', request)).slice('usage:'.length)
-      const used = await store.countGenerations({ userId: user?.id ?? null, ipHash, since: monthStart(now) })
+      reservationId = randomId('use')
       const cap = plan === 'pro' ? PRO_MONTHLY_GENERATIONS : FREE_MONTHLY_GENERATIONS
-      quotaExceeded = used >= cap
+      const reserved = await store.reserveGeneration(
+        {
+          id: reservationId,
+          userId: user?.id ?? null,
+          ipHash,
+          createdAt: new Date(now).toISOString(),
+        },
+        cap,
+        monthStart(now),
+      )
+      if (!reserved) {
+        reservationId = null
+        quotaExceeded = true
+      }
     }
     let modelTier: 'pro' | 'standard' = 'standard'
-    const result = await buildGeneration(body, {
-      resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
-      completeWithLlm: key && !quotaExceeded
-        ? async (input) => {
-            const completed = await completeWithLlm(env, fetchImpl, input, { plan })
-            modelTier = completed.modelTier
-            return completed.draft
-          }
-        : undefined,
-    })
-    if (result.ok && key && !result.fallback && !quotaExceeded) {
-      await store.recordGeneration({
-        id: randomId('use'),
-        userId: user?.id ?? null,
-        ipHash: user ? null : (await rateBucket(env, 'usage', request)).slice('usage:'.length),
-        createdAt: new Date(now).toISOString(),
-      })
+    const releaseGuest = async () => {
+      if (guestReserved && guestKey) {
+        await store.releaseRate(guestKey, DAY_MS, now)
+        guestReserved = false
+      }
     }
-    if (result.ok) {
+    const releaseQuota = async () => {
+      if (reservationId) {
+        await store.releaseGeneration(reservationId)
+        reservationId = null
+      }
+    }
+    try {
+      const result = await buildGeneration(body, {
+        resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
+        completeWithLlm: key && !quotaExceeded
+          ? async (input) => {
+              const selection = selectGenerationModels(env, plan)
+              const cacheKey = await generationCacheKey({
+                text: input.text,
+                language: input.language,
+                title: input.title,
+                cert: input.cert,
+                plan,
+                model: selection.primary,
+              })
+              const cached = readCachedDraft(await store.getGenerationCache(cacheKey))
+              if (cached) {
+                modelTier = selection.tier
+                return cached
+              }
+              const completed = await completeWithLlm(env, fetchImpl, input, { plan, ...deps.llmRuntime })
+              modelTier = completed.modelTier
+              if (completed.draft) {
+                await store.putGenerationCache(cacheKey, JSON.stringify(completed.draft), new Date(now).toISOString())
+              }
+              return completed.draft
+            }
+          : undefined,
+      })
+      if (!result.ok) {
+        await releaseQuota()
+        await releaseGuest()
+        return json(result)
+      }
+      if (result.fallback || quotaExceeded) {
+        await releaseQuota()
+      }
       const payload = { ...result, modelTier: result.fallback ? 'standard' : modelTier }
       if (quotaExceeded) return json({ ...payload, quotaExceeded: true })
       return json(payload)
+    } catch (error) {
+      await releaseQuota()
+      await releaseGuest()
+      throw error
     }
-    return json(result)
   }
 
   return json({ ok: false, error: 'not_found' }, 404)

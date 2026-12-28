@@ -171,7 +171,7 @@ function securityDeck(today: string): Deck {
     language: 'en',
     source: 'starter',
     sourceLabel: 'Starter',
-    cert: '',
+    cert: 'SY0-701',
     demo: false,
     createdAt: '2026-12-01T15:00:00.000Z',
     cards: [

@@ -36,6 +36,7 @@ interface Draft {
   fallback: boolean
   truncated: boolean
   quotaExceeded?: boolean
+  offlineFallback?: boolean
   cards: DraftCard[]
   examQuestions: ExamQuestion[]
   studyGuide: StudyGuide
@@ -203,6 +204,7 @@ export function CreateDeck() {
         <div>
           <h1 className="font-display text-4xl sm:text-5xl">{t(app.locale, 'createTitle')}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'createBody')}</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'youtubeUnsupported')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span data-testid="create-health" className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
@@ -348,7 +350,10 @@ export function CreateDeck() {
             <p className="mt-1 text-sm text-muted">{t(app.locale, 'previewBody')}</p>
           </div>
           {draft.demo ? <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'demoBanner')}</p> : null}
-          {!draft.demo && draft.fallback ? (
+          {draft.offlineFallback ? (
+            <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'offlineBanner')}</p>
+          ) : null}
+          {!draft.demo && draft.fallback && !draft.offlineFallback ? (
             <p className="rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'localBanner')}</p>
           ) : null}
           {!draft.fallback ? <p className="rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'llmBanner')}</p> : null}
@@ -356,7 +361,9 @@ export function CreateDeck() {
             {t(app.locale, 'packReady', { questions: draft.examQuestions.length, sections: draft.studyGuide.sections.length })}
           </p>
           {draft.truncated ? <p className="text-sm text-muted">{t(app.locale, 'truncatedBanner')}</p> : null}
-          {draft.quotaExceeded ? <p className="banner banner-warn">{t(app.locale, 'quotaBanner')}</p> : null}
+          {draft.quotaExceeded ? (
+            <p role="status" className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'quotaBanner')}</p>
+          ) : null}
           <Field label={t(app.locale, 'titleLabel')}>
             <input
               className={fieldClass}
@@ -439,6 +446,7 @@ function toDraft(result: GenerateSuccess): Draft {
     fallback: result.fallback,
     truncated: result.truncated,
     quotaExceeded: result.quotaExceeded,
+    offlineFallback: result.offlineFallback,
     cards: result.cards.map((card) => ({ ...card, key: uid('draft') })),
     examQuestions: result.examQuestions?.length ? result.examQuestions : fallback.examQuestions,
     studyGuide: result.studyGuide?.sections?.length ? result.studyGuide : fallback.studyGuide,
