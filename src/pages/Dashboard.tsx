@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ArcMetric } from '../components/ArcMetric'
 import { CheckIcon, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t, type MessageKey } from '../i18n'
+import { dueTodayFillPercent, streakFillPercent } from '../lib/dashboardMetrics'
 import { freeDeckUsage } from '../lib/limits'
 import { isNativeApp } from '../lib/native'
 import { priceCards } from '../lib/pricing'
@@ -31,48 +33,6 @@ function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | 
   const studied = (progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length
   const attempts = [...(progress.examAttempts ?? []), ...progress.quizAttempts].filter((attempt) => attempt.deckId === deck.id).length
   return { due, studied, attempts }
-}
-
-function ArcMetric({
-  label,
-  value,
-  detail,
-  tone = 'primary',
-}: {
-  label: string
-  value: number
-  detail: string
-  tone?: 'primary' | 'pine' | 'ember'
-}) {
-  const clamped = Math.max(0, Math.min(100, Math.round(value)))
-  const ticks = Array.from({ length: 11 }, (_, index) => {
-    const angle = (180 + (180 * index) / 10) * (Math.PI / 180)
-    return {
-      x1: 80 + 57 * Math.cos(angle),
-      y1: 78 + 57 * Math.sin(angle),
-      x2: 80 + 65 * Math.cos(angle),
-      y2: 78 + 65 * Math.sin(angle),
-    }
-  })
-
-  return (
-    <article className={`arc-metric arc-metric-${tone}`}>
-      <p className="arc-metric-label">{label}</p>
-      <div className="arc-metric-gauge" aria-label={`${label}: ${clamped}%`}>
-        <svg viewBox="0 0 160 96" role="img" aria-hidden="true">
-          <path className="arc-metric-track" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" />
-          <path className="arc-metric-progress" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" strokeDasharray={`${clamped} 100`} />
-          {ticks.map((tick, index) => (
-            <line key={index} className="arc-metric-tick" x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
-          ))}
-        </svg>
-        <div className="arc-metric-value">
-          <strong>{clamped}%</strong>
-        </div>
-      </div>
-      <p className="arc-metric-detail">{detail}</p>
-    </article>
-  )
 }
 
 const MODE_ICONS = {
@@ -192,7 +152,8 @@ export function Dashboard() {
     ? 0
     : Math.round(readinessRows.reduce((sum, score) => sum + score, 0) / readinessRows.length)
   const dueCards = app.decks.reduce((sum, deck) => sum + deck.cards.filter((card) => card.due <= today).length, 0)
-  const streakProgress = Math.min(100, Math.round((streak / 7) * 100))
+  const streakProgress = streakFillPercent(streak)
+  const dueProgress = dueTodayFillPercent(dueCards)
   return (
     <div data-testid="dashboard" className="space-y-4 sm:space-y-6">
       {checkout === 'success' ? <p className="banner banner-ok">{t(app.locale, 'billingSuccess')}</p> : null}
@@ -219,7 +180,7 @@ export function Dashboard() {
           />
           <ArcMetric
             label={t(app.locale, 'dueToday')}
-            value={dueCards === 0 ? 100 : Math.max(0, 100 - Math.min(100, dueCards * 10))}
+            value={dueProgress}
             detail={t(app.locale, 'cardsCount', { count: dueCards })}
             tone="pine"
           />
@@ -242,9 +203,9 @@ export function Dashboard() {
                         disabled={revealed}
                         onClick={() => answerQod(choice.id)}
                         className={cx(
-                          'rounded-xl border border-line px-3 py-2 text-left text-sm',
-                          revealed && isCorrect && 'border-pine bg-pine-soft',
-                          revealed && choice.id === qodPicked && !isCorrect && 'border-ember bg-rose',
+                          'qod-choice rounded-xl border border-line px-3 py-2 text-left text-sm',
+                          revealed && isCorrect && 'qod-choice-correct border-pine bg-pine-soft',
+                          revealed && choice.id === qodPicked && !isCorrect && 'qod-choice-wrong border-ember bg-rose',
                         )}
                       >
                         {choice.text}
@@ -253,7 +214,7 @@ export function Dashboard() {
                   })}
                 </div>
                 {qodPicked ? (
-                  <p className={cx('mt-3 text-sm font-semibold', qodPicked === questionOfDay.question.correctChoiceId ? 'text-pine' : 'text-ember')}>
+                  <p className={cx('qod-feedback mt-3 text-sm font-semibold', qodPicked === questionOfDay.question.correctChoiceId ? 'text-pine' : 'text-ember')}>
                     {qodPicked === questionOfDay.question.correctChoiceId ? t(app.locale, 'qodCorrect') : t(app.locale, 'qodWrong')}
                   </p>
                 ) : null}

@@ -250,6 +250,22 @@ select {
   stroke: var(--color-gold);
 }
 
+.arc-metric-band-low .arc-metric-progress {
+  stroke: #c4452d;
+}
+
+.arc-metric-band-mid .arc-metric-progress {
+  stroke: #c9922a;
+}
+
+.arc-metric-band-high .arc-metric-progress {
+  stroke: #176048;
+}
+
+html.lumen-dial-colors .arc-metric-progress {
+  transition: stroke 280ms ease;
+}
+
 .arc-metric-tick {
   stroke-width: 1;
 }
@@ -696,5 +712,141 @@ html.keyboard-open .modal-scrim {
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;
+  }
+
+  html.lumen-dial-colors .arc-metric-progress {
+    transition: none;
+  }
+}
+
+@keyframes lumen-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lumen-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lumen-drawer-in {
+  from {
+    opacity: 0.72;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes qod-correct {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.018);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes qod-wrong {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes qod-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.lumen-motion .page-view {
+    animation: lumen-page-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  html.lumen-motion .dashboard-layout > section {
+    animation: lumen-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  html.lumen-motion .dashboard-layout > section:nth-child(1) { animation-delay: 20ms; }
+  html.lumen-motion .dashboard-layout > section:nth-child(2) { animation-delay: 70ms; }
+  html.lumen-motion .dashboard-layout > section:nth-child(3) { animation-delay: 120ms; }
+  html.lumen-motion .dashboard-layout > section:nth-child(4) { animation-delay: 170ms; }
+  html.lumen-motion .dashboard-layout > section:nth-child(5) { animation-delay: 220ms; }
+  html.lumen-motion .dashboard-layout > section:nth-child(6) { animation-delay: 270ms; }
+  html.lumen-motion .dashboard-layout > section:nth-child(7) { animation-delay: 320ms; }
+
+  html.lumen-motion .dashboard-mode,
+  html.lumen-motion .arc-metric,
+  html.lumen-motion .deck-card,
+  html.lumen-motion .qod-choice,
+  html.lumen-motion .btn {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
+  }
+
+  html.lumen-motion .dashboard-mode:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px -20px rgba(34, 30, 24, 0.45);
+  }
+
+  html.lumen-motion .arc-metric:hover,
+  html.lumen-motion .deck-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 30px -22px rgba(34, 30, 24, 0.5);
+  }
+
+  html.lumen-motion .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  html.lumen-motion .nav-drawer {
+    animation: lumen-drawer-in 260ms ease both;
+  }
+
+  html.lumen-motion .qod-choice-correct {
+    animation: qod-correct 420ms ease;
+  }
+
+  html.lumen-motion .qod-choice-wrong {
+    animation: qod-wrong 360ms ease;
+  }
+
+  html.lumen-motion .qod-feedback {
+    animation: qod-feedback-in 280ms ease both;
   }
 }
