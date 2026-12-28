@@ -57,6 +57,28 @@ describe('deck generation fallback', () => {
     if (result.ok) expect(result.cards).toHaveLength(0)
   })
 
+  it('passes the deck title and resolved exam code into the model call', async () => {
+    const seen: Array<{ title?: string; cert?: string }> = []
+    const result = await buildGeneration(
+      { sourceType: 'notes', language: 'en', text: notes, title: 'sc-100' },
+      {
+        completeWithLlm: async (input) => {
+          seen.push({ title: input.title, cert: input.cert })
+          return {
+            title: 'sc-100',
+            cards: [
+              { front: 'One', back: 'First answer', explanation: 'From the source.' },
+              { front: 'Two', back: 'Second answer', explanation: 'Also from the source.' },
+              { front: 'Three', back: 'Third answer', explanation: 'Still from the source.' },
+            ],
+          }
+        },
+      },
+    )
+    expect(result.ok).toBe(true)
+    expect(seen).toEqual([{ title: 'sc-100', cert: 'SC-100' }])
+  })
+
   it('falls back locally when the model throws', async () => {
     const result = await buildGeneration(
       { sourceType: 'notes', language: 'en', text: notes, title: 'Cell biology' },

@@ -1,3 +1,4 @@
+import { resolveCert } from '../data/certs'
 import type { ExamQuestion, Locale, StudyGuide } from '../types'
 import { interleaveCards } from './chunks'
 import { PRO_INPUT_CAP } from './pricing'
@@ -359,7 +360,7 @@ export function generateFromText(
   const cards = interleaveCards(groups, MAX_CARDS)
   if (cards.length < MIN_CARDS) return { ok: false, error: 'too_short' }
   const title = collapse(options.title || inferredTitle || fallbackTitle(options.language)).slice(0, 80)
-  const pack = buildStudyPack({ text: cleaned, language: options.language, title, cards })
+  const pack = buildStudyPack({ text: cleaned, language: options.language, title, cards, cert: resolveCert(options.cert, title) })
   return { ok: true, title, cards, examQuestions: pack.examQuestions, studyGuide: pack.studyGuide }
 }
 
@@ -375,8 +376,9 @@ function withPack(
   base: Omit<GenerateSuccess, 'examQuestions' | 'studyGuide'>,
   text: string,
   model?: LlmDraft | null,
+  cert?: string,
 ): GenerateSuccess {
-  const local = buildStudyPack({ text, language: base.language, title: base.title, cards: base.cards })
+  const local = buildStudyPack({ text, language: base.language, title: base.title, cards: base.cards, cert: resolveCert(cert, base.title) })
   return {
     ...base,
     examQuestions: preferExam(model?.examQuestions, local.examQuestions),
@@ -386,7 +388,7 @@ function withPack(
 
 export interface GenerateTools {
   resolveTitle?: (url: string) => Promise<string | null>
-  completeWithLlm?: (input: { text: string; language: Locale; title?: string }) => Promise<LlmDraft | null>
+  completeWithLlm?: (input: { text: string; language: Locale; title?: string; cert?: string }) => Promise<LlmDraft | null>
 }
 
 export async function buildGeneration(input: GenerateInput, tools: GenerateTools = {}): Promise<GenerateResult> {
@@ -405,6 +407,7 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
     truncated = true
   }
   const requestedTitle = typeof input.title === 'string' ? input.title : ''
+  const requestedCert = resolveCert(input.cert, requestedTitle)
   const sourceLabel = sourceType === 'pdf' ? 'PDF' : sourceType === 'txt' ? 'TXT' : ''
 
   const fromModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
@@ -412,7 +415,7 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
       const local = generateFromText(text, {
         language,
         title: requestedTitle || titleHint,
-        cert: input.cert,
+        cert: requestedCert,
       })
       if (!local.ok) return local
       return withPack(
@@ -429,13 +432,15 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
           sourceType,
         },
         text,
+        null,
+        requestedCert,
       )
     }
 
     let model: LlmDraft | null = null
     try {
       model = tools.completeWithLlm
-        ? await tools.completeWithLlm({ text, language, title: requestedTitle || titleHint })
+        ? await tools.completeWithLlm({ text, language, title: requestedTitle || titleHint, cert: requestedCert })
         : null
     } catch (error) {
       console.error('AI generation failed:', error)
@@ -462,6 +467,7 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
       },
       text,
       model,
+      requestedCert,
     )
   }
 

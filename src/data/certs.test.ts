@@ -6,7 +6,7 @@ import sql0004 from '../../migrations/0004_deck_cert.sql?raw'
 
 const sql = [sql0001, sql0002, sql0003, sql0004].join('\n')
 import { createSeed, SAMPLE_NOTES_EN } from './samples'
-import { CERTIFICATIONS, normalizeCert, officialDomains } from './certs'
+import { CERTIFICATIONS, certFromDeckName, normalizeCert, officialDomains, resolveCert } from './certs'
 import { readinessForCert } from '../lib/certBoard'
 import { generateFromText } from '../lib/generate'
 import { EXAM_QUESTION_CAP } from '../lib/studyPack'
@@ -34,9 +34,24 @@ describe('certification catalog', () => {
     expect(CERTIFICATIONS.map((item) => item.code)).toEqual(CODES)
     expect(normalizeCert('SY0-701')).toBe('SY0-701')
     expect(normalizeCert('  CISSP  ')).toBe('CISSP')
+    expect(normalizeCert('sc-100')).toBe('SC-100')
     expect(normalizeCert('biology')).toBe('')
     expect(normalizeCert(null)).toBe('')
     for (const code of CODES) expect(officialDomains(code, 'en').length).toBeGreaterThan(0)
+  })
+
+  it('recognizes exam names in deck titles without treating ordinary titles as exams', () => {
+    expect(certFromDeckName('sc-100')).toBe('SC-100')
+    expect(certFromDeckName('SC-300')).toBe('SC-300')
+    expect(certFromDeckName('Microsoft sc 100 notes')).toBe('SC-100')
+    expect(certFromDeckName('Security+ basics')).toBe('SY0-701')
+    expect(certFromDeckName('comptia security plus')).toBe('SY0-701')
+    expect(certFromDeckName('Cellular respiration')).toBe('')
+    expect(certFromDeckName('Synapses')).toBe('')
+    expect(certFromDeckName('Google classroom notes')).toBe('')
+    expect(resolveCert('', 'sc-100')).toBe('SC-100')
+    expect(resolveCert('AZ-500', 'Synapses')).toBe('AZ-500')
+    expect(resolveCert('sy0-701', 'Cellular respiration')).toBe('SY0-701')
   })
 
   it('maps generated questions onto the chosen exam domains', () => {
