@@ -16,11 +16,22 @@ export function Profile() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
+    if (app.session.mode !== 'account') {
+      setUser(null)
+      setEmail('')
+      return
+    }
+    setEmail(app.session.email ?? '')
+    let cancelled = false
     void fetchMe().then((account) => {
+      if (cancelled) return
       setUser(account)
-      setEmail(account?.email ?? '')
+      setEmail(account?.email ?? app.session.email ?? '')
     })
-  }, [])
+    return () => {
+      cancelled = true
+    }
+  }, [app.session.mode, app.session.userId, app.session.email])
 
   if (app.session.mode !== 'account') {
     return (
@@ -39,8 +50,10 @@ export function Profile() {
     )
   }
 
-  const isPro = user?.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(user.planStatus)
-  const trialing = isPro && user?.planStatus === 'trialing'
+  const plan = user?.plan ?? app.session.plan
+  const planStatus = user?.planStatus ?? app.session.planStatus ?? 'none'
+  const isPro = plan === 'pro' && ['active', 'trialing', 'past_due'].includes(planStatus)
+  const trialing = isPro && planStatus === 'trialing'
   const accountEmail = user?.email || app.session.email || email
   const save = async () => {
     setBusy(true)
@@ -134,7 +147,7 @@ export function Profile() {
         <div className="mt-6 grid gap-5">
           <label className="block">
             <span className="text-sm font-semibold">{t(app.locale, 'profileEmail')}</span>
-            <input className={`${fieldClass} mt-2`} type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <input className={`${fieldClass} mt-2`} type="email" data-testid="profile-email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <label className="block">
             <span className="text-sm font-semibold">{t(app.locale, 'profilePassword')}</span>
