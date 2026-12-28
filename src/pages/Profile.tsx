@@ -96,6 +96,7 @@ export function Profile() {
           ) : null}
         </dl>
         {trialing ? <p className="mt-4 text-sm text-muted">{t(app.locale, 'profileTrialHint')}</p> : null}
+        {isPro ? <p className="mt-4 text-sm text-muted">{t(app.locale, 'createProModelHint')}</p> : null}
         <p className="mt-4 text-sm text-muted">{t(app.locale, nativeBilling ? 'nativeBillingBody' : 'profileCancelHint')}</p>
         {nativeBilling ? (
           <p className="mt-3 text-sm text-muted">{t(app.locale, 'nativeBillingHint')}</p>

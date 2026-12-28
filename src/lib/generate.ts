@@ -28,6 +28,7 @@ export interface GenerateSuccess {
   truncated: boolean
   quotaExceeded?: boolean
   signInRequired?: boolean
+  modelTier?: 'pro' | 'standard'
   title: string
   description: string
   cards: GeneratedCard[]

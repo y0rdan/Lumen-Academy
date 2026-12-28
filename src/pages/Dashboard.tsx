@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
-import { t } from '../i18n'
+import { CheckIcon, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
+import { t, type MessageKey } from '../i18n'
 import { freeDeckUsage } from '../lib/limits'
+import { isNativeApp } from '../lib/native'
+import { priceCards } from '../lib/pricing'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
 import { fetchMe } from '../lib/accountApi'
@@ -12,6 +14,16 @@ import { ensurePack } from '../lib/studyPack'
 import { uid } from '../lib/ids'
 import { toMissed } from '../lib/missed'
 import type { Deck } from '../types'
+
+const freeFeatures = ['freeFeature1', 'freeFeature2', 'freeFeature3', 'freeFeature4', 'freeFeature5'] as const
+const proFeatures = ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4', 'proFeature5'] as const
+const landingFeatures: Array<{ title: MessageKey; body: MessageKey }> = [
+  { title: 'featureExamTitle', body: 'featureExamBody' },
+  { title: 'featureGuideTitle', body: 'featureGuideBody' },
+  { title: 'featureDrillTitle', body: 'featureDrillBody' },
+  { title: 'featureCardsTitle', body: 'featureCardsBody' },
+  { title: 'featureProAiTitle', body: 'featureProAiBody' },
+]
 
 
 function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | null }[]; quizAttempts: { deckId: string | null }[]; masteredIds?: string[] }, today: string) {
@@ -308,6 +320,91 @@ export function Dashboard() {
                 {t(app.locale, 'resetProgress')}
               </button>
             )}
+        </section>
+
+        <section>
+          <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'featuresTitle')}</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {landingFeatures.map((feature) => (
+              <article key={feature.title} className="rounded-3xl border border-line bg-card p-4">
+                <h3 className="font-semibold">{t(app.locale, feature.title)}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{t(app.locale, feature.body)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="pricing" className="scroll-mt-24">
+          <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'pricingTitle')}</h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'pricingBody')}</p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <article className="rounded-[1.75rem] border border-line bg-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(app.locale, 'included')}</p>
+              <p className="mt-2 font-display text-4xl">
+                {t(app.locale, 'priceFree')}
+                <span className="font-sans text-base text-muted">{t(app.locale, 'perMonth')}</span>
+              </p>
+              <ul className="mt-4 space-y-2 text-sm">
+                {freeFeatures.map((key) => (
+                  <li key={key} className="flex gap-2">
+                    <CheckIcon />
+                    {t(app.locale, key)}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-sm font-semibold">{app.plan === 'free' ? t(app.locale, 'currentPlan') : t(app.locale, 'free')}</p>
+            </article>
+            <article className="rounded-[1.75rem] border border-ember/30 bg-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'pro')}</p>
+              <p className="mt-2 font-display text-4xl">
+                {t(app.locale, 'pricePro')}
+                <span className="font-sans text-base text-muted">{t(app.locale, 'perMonth')}</span>
+              </p>
+              <ul className="mt-4 space-y-2 text-sm">
+                {proFeatures.map((key) => (
+                  <li key={key} className="flex gap-2">
+                    <CheckIcon />
+                    {t(app.locale, key)}
+                  </li>
+                ))}
+              </ul>
+              {app.plan === 'pro' ? (
+                <p className="mt-5 text-sm font-semibold">{t(app.locale, 'currentPlan')}</p>
+              ) : isNativeApp() ? (
+                <p className="mt-5 text-sm text-muted">{t(app.locale, 'nativeBillingHint')}</p>
+              ) : (
+                <button type="button" className={cx(primaryBtn, 'mt-5 w-full')} onClick={() => app.openUpgrade()}>
+                  {t(app.locale, 'upgradeCta')}
+                </button>
+              )}
+            </article>
+          </div>
+          {app.plan !== 'pro' && !isNativeApp() ? (
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              {priceCards(app.locale).map((plan) => (
+                <article
+                  key={plan.id}
+                  data-testid={`price-${plan.id}`}
+                  className={cx(
+                    'flex flex-col rounded-[1.75rem] border p-5',
+                    plan.highlight ? 'border-ember/30 bg-ink text-card' : 'border-line bg-card',
+                  )}
+                >
+                  <p className={cx('text-xs font-semibold uppercase tracking-[0.16em]', plan.highlight ? 'text-gold' : 'text-muted')}>
+                    {plan.badge ?? plan.name}
+                  </p>
+                  <p className="mt-2 font-display text-4xl">
+                    {plan.amount}
+                    <span className={cx('ml-1 font-sans text-base', plan.highlight ? 'text-card/70' : 'text-muted')}>{plan.cadence}</span>
+                  </p>
+                  <p className={cx('mt-3 flex-1 text-sm leading-relaxed', plan.highlight ? 'text-card/80' : 'text-muted')}>{plan.detail}</p>
+                  <button type="button" className={cx(plan.highlight ? primaryBtn : secondaryBtn, 'mt-5 w-full')} onClick={() => app.openUpgrade(plan.id)}>
+                    {t(app.locale, 'upgradeCta')}
+                  </button>
+                </article>
+              ))}
+            </div>
+          ) : null}
         </section>
       </div>
     </div>

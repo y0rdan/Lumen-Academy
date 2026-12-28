@@ -17,6 +17,29 @@ export function llmApiKey(env: ApiEnv): string | undefined {
   return key || undefined
 }
 
+export type ModelTier = 'pro' | 'standard'
+
+export function standardLlmModel(env: ApiEnv): string {
+  return env.LLM_MODEL?.trim() || 'gpt-4o-mini'
+}
+
+export function proLlmModel(env: ApiEnv): string | undefined {
+  const model = env.LLM_MODEL_PRO?.trim()
+  return model || undefined
+}
+
+export function selectGenerationModels(
+  env: ApiEnv,
+  plan: 'free' | 'pro',
+): { primary: string; fallback?: string; tier: ModelTier } {
+  const standard = standardLlmModel(env)
+  const pro = proLlmModel(env)
+  if (plan === 'pro' && pro && pro !== standard) {
+    return { primary: pro, fallback: standard, tier: 'pro' }
+  }
+  return { primary: standard, tier: 'standard' }
+}
+
 const SYSTEM_PROMPT = `
 You are an expert cybersecurity certification instructor, technical exam writer, and assessment designer.
 
@@ -442,6 +465,7 @@ async function callOnce(
   },
   dropFormat: boolean,
   timeoutMs: number,
+  model: string,
 ): Promise<{ status: number; draft: LlmDraft | null }> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -451,7 +475,7 @@ async function callOnce(
     env.LLM_API_URL || 'https://api.openai.com/v1/chat/completions'
 
   const body: Record<string, unknown> = {
-    model: env.LLM_MODEL || 'gpt-4o-mini',
+    model,
     temperature: 0.2,
     max_tokens: OUTPUT_TOKENS,
     messages: [
@@ -573,6 +597,7 @@ async function completeChunk(
     title?: string
     cert?: string
   },
+  model: string,
 ): Promise<LlmDraft | null> {
   const started = Date.now()
   let dropFormat = false
@@ -592,6 +617,7 @@ async function completeChunk(
       input,
       dropFormat,
       Math.min(CALL_TIMEOUT_MS, remaining),
+      model,
     )
 
     if (result.draft) {
@@ -624,31 +650,32 @@ async function completeChunk(
   return null
 }
 
-export async function completeWithLlm(
+async function completeSource(
   env: ApiEnv,
   fetchImpl: typeof fetch,
+  key: string,
   input: {
     text: string
     language: Locale
     title?: string
     cert?: string
   },
+  model: string,
 ): Promise<LlmDraft | null> {
-  const key = llmApiKey(env)
-
-  if (!key) {
-    console.error('LLM key missing')
-    return null
-  }
-
   const chunks = selectSourceChunks(input.text)
 
   const drafts = await Promise.all(
     chunks.map((text) =>
-      completeChunk(env, fetchImpl, key, {
-        ...input,
-        text,
-      }),
+      completeChunk(
+        env,
+        fetchImpl,
+        key,
+        {
+          ...input,
+          text,
+        },
+        model,
+      ),
     ),
   )
 
@@ -672,4 +699,39 @@ export async function completeWithLlm(
       drafts.map((draft) => draft?.studyGuide),
     ),
   }
+}
+
+export async function completeWithLlm(
+  env: ApiEnv,
+  fetchImpl: typeof fetch,
+  input: {
+    text: string
+    language: Locale
+    title?: string
+    cert?: string
+  },
+  options: { plan?: 'free' | 'pro' } = {},
+): Promise<{ draft: LlmDraft | null; modelTier: ModelTier }> {
+  const key = llmApiKey(env)
+
+  if (!key) {
+    console.error('LLM key missing')
+    return { draft: null, modelTier: 'standard' }
+  }
+
+  const plan = options.plan === 'pro' ? 'pro' : 'free'
+  const selection = selectGenerationModels(env, plan)
+  const primary = await completeSource(env, fetchImpl, key, input, selection.primary)
+
+  if (primary) {
+    return { draft: primary, modelTier: selection.tier }
+  }
+
+  if (selection.fallback) {
+    console.error('Pro model failed, falling back to the standard model')
+    const fallback = await completeSource(env, fetchImpl, key, input, selection.fallback)
+    return { draft: fallback, modelTier: 'standard' }
+  }
+
+  return { draft: null, modelTier: 'standard' }
 }
