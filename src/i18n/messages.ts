@@ -450,6 +450,12 @@ const en = {
   certDeckCount: '{count} study sets',
   certOpen: 'Open set',
   certCreate: 'Start this study set',
+  animationsLabel: 'Animations',
+  animationsOn: 'On',
+  animationsOff: 'Off',
+  animationsToggle: 'Turn dashboard motion and dial colors on or off',
+  animationsCompactOn: 'On',
+  animationsCompactOff: 'Off',
 } as const
 
 const es = {
@@ -904,6 +910,12 @@ const es = {
   certDeckCount: '{count} sets de estudio',
   certOpen: 'Abrir set',
   certCreate: 'Empezar este set',
+  animationsLabel: 'Animaciones',
+  animationsOn: 'Activadas',
+  animationsOff: 'Desactivadas',
+  animationsToggle: 'Activar o desactivar el movimiento del panel y los colores de los indicadores',
+  animationsCompactOn: 'Act.',
+  animationsCompactOff: 'Inact.',
 } satisfies { [K in keyof typeof en]: string }
 
 export type MessageKey = keyof typeof en

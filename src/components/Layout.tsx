@@ -6,6 +6,7 @@ import { cx } from '../lib/cx'
 import { isNativeApp } from '../lib/native'
 import { useApp } from '../state/AppState'
 import { AuthModal } from './AuthModal'
+import { MotionToggle } from './MotionToggle'
 import { UpgradeModal } from './UpgradeModal'
 import { FlameIcon, Logo } from './ui'
 
@@ -209,6 +210,7 @@ export function Layout() {
               </button>
             ))}
           </div>
+          <MotionToggle compact={collapsed} />
           {app.session.mode === 'account' ? (
             <NavLink to="/profile" className="btn btn-secondary w-full">
               {collapsed ? <span className="sr-only">{t(app.locale, 'navProfile')}</span> : t(app.locale, 'navProfile')}
@@ -341,6 +343,7 @@ export function Layout() {
                       </button>
                     ))}
                   </div>
+                  <MotionToggle />
                   <p className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold">
                     <FlameIcon />
                     {t(app.locale, 'dayStreak', { count: streak })}
@@ -366,7 +369,9 @@ export function Layout() {
               </button>
             </p>
           ) : null}
-          <Outlet />
+          <div key={location.pathname} className="page-view">
+            <Outlet />
+          </div>
           <footer className="mt-12 border-t border-line pt-6 text-sm text-muted">
             <p>
               {app.session.mode === 'account' && app.session.email
