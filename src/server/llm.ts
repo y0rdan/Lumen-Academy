@@ -562,7 +562,7 @@ async function callOnce(
     if (!draft) {
       console.error(
         'LLM unreadable answer',
-        choice.finish_reason,
+        choice?.finish_reason,
         content.length,
       )
     }

@@ -24,6 +24,9 @@ html {
   font-size: clamp(15.5px, 0.25vw + 15px, 17px);
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
+  --vv-height: 100dvh;
+  --vv-offset-top: 0px;
+  --keyboard-inset: 0px;
 }
 
 body {
@@ -147,6 +150,23 @@ html.native-ios select {
 
 .mobile-page-content {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
+html.keyboard-open .mobile-bottom-nav {
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(110%);
+}
+
+html.keyboard-open .mobile-page-content {
+  padding-bottom: calc(var(--keyboard-inset) + 1.5rem + env(safe-area-inset-bottom));
+}
+
+input,
+textarea,
+select {
+  scroll-margin-top: 5.5rem;
+  scroll-margin-bottom: calc(1.5rem + var(--keyboard-inset) + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 1024px) {
@@ -567,12 +587,90 @@ html.native-ios select {
   background: #e7b2a8;
 }
 
+.profile-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 42rem;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.profile-hero {
+  padding: 0.25rem 0.15rem 0.35rem;
+}
+
+.profile-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ember);
+}
+
+.profile-hero h1 {
+  margin-top: 0.65rem;
+}
+
+.profile-card {
+  padding: 1.6rem 1.25rem 1.7rem 1.85rem;
+}
+
+.profile-stat {
+  border: 1px solid var(--color-line);
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--color-paper) 55%, var(--color-card));
+  padding: 1.05rem 1.1rem;
+}
+
+.profile-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.profile-legal {
+  padding: 0.35rem 0.25rem 0.5rem;
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 640px) {
+  .profile-page {
+    gap: 1.5rem;
+  }
+
+  .profile-card {
+    padding: 2rem 2rem 2.1rem 2.35rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .profile-page {
+    padding-bottom: 1rem;
+  }
+}
+
 .modal-scrim {
+  top: var(--vv-offset-top);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: 100%;
+  height: var(--vv-height);
+  max-height: var(--vv-height);
   padding:
     max(0.75rem, env(safe-area-inset-top))
     max(0.75rem, env(safe-area-inset-right))
     max(0.75rem, env(safe-area-inset-bottom))
     max(0.75rem, env(safe-area-inset-left));
+}
+
+.modal-panel {
+  max-height: calc(var(--vv-height) - 1.5rem);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.keyboard-open .modal-scrim {
+  align-items: flex-end;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 @media (min-width: 768px) {

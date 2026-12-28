@@ -11,6 +11,7 @@ import { App } from './App'
 import { isNativeApp } from './lib/native'
 import { initNativeShell } from './native'
 import { AppProvider } from './state/AppState'
+import { initKeyboardAvoidance } from './lib/keyboard'
 import './index.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
@@ -20,6 +21,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
 }
 
 void initNativeShell()
+initKeyboardAvoidance()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

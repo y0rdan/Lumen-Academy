@@ -205,7 +205,7 @@ export function CreateDeck() {
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'createBody')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
+          <span data-testid="create-health" className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
           <span
             data-testid="create-model-tier"
             className={cx(

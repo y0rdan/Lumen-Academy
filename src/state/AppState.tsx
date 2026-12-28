@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createAuthAdapter, guestSession } from '../auth'
 import { createSeed } from '../data/samples'
-import { fetchMe, syncGuest, signOut as apiSignOut, type AccountUser } from '../lib/accountApi'
+import { fetchMe, startCheckout, syncGuest, signOut as apiSignOut, type AccountUser } from '../lib/accountApi'
+import { shouldResumeCheckout } from '../lib/checkoutResume'
 import { nextStreak, todayISO } from '../lib/dates'
 import { DeckLimitError, assertCanAdd } from '../lib/limits'
+import { isNativeApp } from '../lib/native'
 import { DEFAULT_PRICE_ID, type PriceId } from '../lib/pricing'
+import type { MessageKey } from '../i18n'
 import { clearMissed, recordMisses } from '../lib/missed'
 import { gradeCard } from '../lib/sm2'
 import { AccountRepository } from '../storage/accountRepository'
@@ -34,12 +37,17 @@ interface AppValue {
   plan: Plan
   upgradeOpen: boolean
   upgradePrice: PriceId
+  checkoutIntent: PriceId | null
+  checkoutResuming: boolean
+  upgradeCheckoutError: MessageKey | null
   authOpen: boolean
   authView: AuthView
   resetToken: string
   notice: string | null
   openUpgrade: (priceId?: PriceId) => void
   closeUpgrade: () => void
+  rememberCheckoutIntent: (priceId: PriceId) => void
+  clearCheckoutIntent: () => void
   openAuth: (view?: AuthView, token?: string) => void
   closeAuth: () => void
   clearNotice: () => void
@@ -94,6 +102,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [upgradePrice, setUpgradePrice] = useState<PriceId>(DEFAULT_PRICE_ID)
+  const [checkoutIntent, setCheckoutIntent] = useState<PriceId | null>(null)
+  const [checkoutResuming, setCheckoutResuming] = useState(false)
+  const [upgradeCheckoutError, setUpgradeCheckoutError] = useState<MessageKey | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [authView, setAuthView] = useState<AuthView>('signin')
   const [resetToken, setResetToken] = useState('')
@@ -200,6 +211,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSession({ userId: user.id, email: user.email, mode: 'account', plan: loaded.settings.plan, planStatus: user.planStatus })
     commit(loaded)
     setAuthOpen(false)
+    if (
+      checkoutIntent &&
+      shouldResumeCheckout({
+        native: isNativeApp(),
+        signedIn: true,
+        plan: pro ? 'pro' : 'free',
+        planStatus: user.planStatus,
+      })
+    ) {
+      const priceId = checkoutIntent
+      setUpgradePrice(priceId)
+      setUpgradeOpen(true)
+      setUpgradeCheckoutError(null)
+      setCheckoutResuming(true)
+      const result = await startCheckout(priceId)
+      setCheckoutResuming(false)
+      if (result.ok) {
+        setCheckoutIntent(null)
+        window.location.assign(result.url)
+        return
+      }
+      if (result.error === 'unauthorized') {
+        setUpgradeOpen(false)
+        setAuthView('signin')
+        setAuthOpen(true)
+        return
+      }
+      setCheckoutIntent(null)
+      setUpgradeCheckoutError(
+        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'checkoutRetry' : 'billingDisabled',
+      )
+      return
+    }
+    setCheckoutIntent(null)
+    setCheckoutResuming(false)
+    setUpgradeCheckoutError(null)
+    if (pro) setUpgradeOpen(false)
   }
 
   const signOutAccount = async () => {
@@ -211,6 +259,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSession(guestSession())
     commit(loaded)
     setAuthOpen(false)
+    setCheckoutIntent(null)
+    setCheckoutResuming(false)
+    setUpgradeCheckoutError(null)
   }
 
   const addDeck = async (deck: Deck): Promise<'ok' | 'limit'> => {
@@ -357,6 +408,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     plan,
     upgradeOpen,
     upgradePrice,
+    checkoutIntent,
+    checkoutResuming,
+    upgradeCheckoutError,
     authOpen,
     authView,
     resetToken,
@@ -366,13 +420,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUpgradePrice(priceId ?? DEFAULT_PRICE_ID)
       setUpgradeOpen(true)
     },
-    closeUpgrade: () => setUpgradeOpen(false),
+    closeUpgrade: () => {
+      setUpgradeOpen(false)
+      setCheckoutResuming(false)
+      setUpgradeCheckoutError(null)
+    },
+    rememberCheckoutIntent: (priceId: PriceId) => {
+      setCheckoutIntent(priceId)
+      setUpgradePrice(priceId)
+      setUpgradeCheckoutError(null)
+    },
+    clearCheckoutIntent: () => {
+      setCheckoutIntent(null)
+    },
     openAuth: (view: AuthView = 'signin', token = '') => {
       setAuthView(view)
       setResetToken(token)
       setAuthOpen(true)
     },
-    closeAuth: () => setAuthOpen(false),
+    closeAuth: () => {
+      setAuthOpen(false)
+      setCheckoutIntent(null)
+    },
     clearNotice: () => setNotice(null),
     setLanguage,
     adoptAccount,
