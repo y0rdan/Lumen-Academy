@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_NOTES_EN } from '../data/samples'
-import { buildGenerationUserPrompt } from './llm'
+import { buildGenerationUserPrompt, selectGenerationModels } from './llm'
 
 describe('generation prompt', () => {
   it('asks for exam-style questions when the deck name is an exam, while keeping notes as the source', () => {
@@ -68,5 +68,16 @@ describe('generation prompt', () => {
     })
     expect(prompt).toContain('Microsoft AZ-500 (AZ-500)')
     expect(prompt).toContain('<deck_name>\nSynapses\n</deck_name>')
+  })
+})
+
+describe('model selection', () => {
+  it('never lets a missing Pro model leak into Free routing', () => {
+    expect(
+      selectGenerationModels(
+        { LLM_MODEL: 'deepseek/deepseek-v4.1-flash', LLM_MODEL_PRO: 'deepseek/deepseek-v4-pro-0813' },
+        'free',
+      ).primary,
+    ).toBe('deepseek/deepseek-v4.1-flash')
   })
 })

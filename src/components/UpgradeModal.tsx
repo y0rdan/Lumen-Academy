@@ -7,7 +7,7 @@ import { useApp } from '../state/AppState'
 import { CheckIcon, primaryBtn, secondaryBtn } from './ui'
 import { cx } from '../lib/cx'
 
-const features = ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4'] as const
+const features = ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4', 'proFeature5'] as const
 
 export function UpgradeModal() {
   const { upgradeOpen, upgradePrice, closeUpgrade, locale, plan, session, openAuth } = useApp()

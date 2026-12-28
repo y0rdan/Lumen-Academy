@@ -8,6 +8,7 @@ export interface ApiEnv {
   Open_router_API?: string
   LLM_API_URL?: string
   LLM_MODEL?: string
+  LLM_MODEL_PRO?: string
   STRIPE_SECRET_KEY?: string
   STRIPE_WEBHOOK_SECRET?: string
   STRIPE_PRICE_ID_PRO_MONTHLY?: string

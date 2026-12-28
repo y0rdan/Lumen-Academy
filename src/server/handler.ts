@@ -234,9 +234,16 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       const cap = plan === 'pro' ? PRO_MONTHLY_GENERATIONS : FREE_MONTHLY_GENERATIONS
       quotaExceeded = used >= cap
     }
+    let modelTier: 'pro' | 'standard' = 'standard'
     const result = await buildGeneration(body, {
       resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
-      completeWithLlm: key && !quotaExceeded ? (input) => completeWithLlm(env, fetchImpl, input) : undefined,
+      completeWithLlm: key && !quotaExceeded
+        ? async (input) => {
+            const completed = await completeWithLlm(env, fetchImpl, input, { plan })
+            modelTier = completed.modelTier
+            return completed.draft
+          }
+        : undefined,
     })
     if (result.ok && key && !result.fallback && !quotaExceeded) {
       await store.recordGeneration({
@@ -246,7 +253,11 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
         createdAt: new Date(now).toISOString(),
       })
     }
-    if (result.ok && quotaExceeded) return json({ ...result, quotaExceeded: true })
+    if (result.ok) {
+      const payload = { ...result, modelTier: result.fallback ? 'standard' : modelTier }
+      if (quotaExceeded) return json({ ...payload, quotaExceeded: true })
+      return json(payload)
+    }
     return json(result)
   }
 

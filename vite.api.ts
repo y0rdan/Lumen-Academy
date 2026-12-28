@@ -7,6 +7,7 @@ function workerEnv(): ApiEnv {
     Open_router_API: process.env.Open_router_API,
     LLM_API_URL: process.env.LLM_API_URL,
     LLM_MODEL: process.env.LLM_MODEL,
+    LLM_MODEL_PRO: process.env.LLM_MODEL_PRO,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_ID_PRO_MONTHLY: process.env.STRIPE_PRICE_ID_PRO_MONTHLY,
