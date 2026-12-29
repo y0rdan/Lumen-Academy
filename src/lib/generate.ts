@@ -414,8 +414,6 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   const sourceLabel = sourceType === 'pdf' ? 'PDF' : sourceType === 'txt' ? 'TXT' : ''
 
   const fromModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
-    const localFallback = (): GenerateResult => ({ ok: false, error: 'ai_failed' })
-
     let model: LlmDraft | null = null
     try {
       model = tools.completeWithLlm
