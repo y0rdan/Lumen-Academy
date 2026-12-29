@@ -29,7 +29,7 @@ describe('transport and browser guards', () => {
     expect(wranglerConfig).toMatch(/run_worker_first\s*=\s*true/)
     expect(wranglerConfig).not.toMatch(/run_worker_first\s*=\s*\[/)
     expect(wranglerConfig).toContain('LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"')
-    expect(wranglerConfig).toContain('LLM_MODEL = "openrouter/free"')
+    expect(wranglerConfig).toContain('LLM_MODEL = "deepseek/deepseek-v4.1-flash"')
 
     const assets = {
       fetch: async () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
@@ -283,10 +283,14 @@ describe('guest model quota', () => {
         new Request('http://lumen-academy.test/api/generate', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'Synapse: A junction between neurons that passes a signal onward.' }),
+          body: JSON.stringify({
+            sourceType: 'notes',
+            language: 'en',
+            text: 'Synapse: A junction between neurons that passes a signal onward.\n\nMyelin: An insulating sheath around some axons.\n\nPlasticity: The ability of a circuit to change with practice.\n\nNeurotransmitter: A chemical messenger released at a synapse.',
+          }),
         }),
         { LLM_API_KEY: 'test-key' },
-        { store, fetchImpl, now: () => 1_700_000_000_000 },
+        { store, fetchImpl, now: () => 1_700_000_000_000, llmRuntime: { sleep: async () => undefined } },
       )
     for (let index = 0; index < 3; index += 1) expect((await call()).status).toBe(200)
     const blocked = await call()

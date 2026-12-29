@@ -93,6 +93,8 @@ html.native-ios select {
 .nav-drawer {
   width: min(21rem, calc(100vw - 2.75rem));
   max-width: 100%;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  overscroll-behavior: contain;
 }
 
 .mobile-bottom-nav {
@@ -791,6 +793,23 @@ html.keyboard-open .modal-scrim {
 @media (prefers-reduced-motion: no-preference) {
   html.lumen-motion .page-view {
     animation: lumen-page-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  html.lumen-motion :is(a[href], button):not(:disabled) {
+    transition: transform 180ms ease, box-shadow 180ms ease, color 160ms ease, background-color 160ms ease;
+  }
+
+  html.lumen-motion :is(a[href], button):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  html.lumen-motion .nav-link:hover {
+    transform: translateX(2px);
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+
+  html.lumen-motion :is(input, select, textarea) {
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
   html.lumen-motion .dashboard-layout > section {

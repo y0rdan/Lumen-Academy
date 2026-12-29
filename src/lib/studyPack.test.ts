@@ -23,7 +23,7 @@ describe('local study guide and exam extractor', () => {
     expect(result.studyGuide.summary.length).toBeGreaterThan(20)
     expect(result.studyGuide.sections.length).toBeGreaterThan(0)
     const blob = JSON.stringify(result.studyGuide)
-    expect(blob.toLowerCase()).toMatch(/phishing|firewall|confidentiality/)
+    expect(blob.toLowerCase()).toMatch(/photosynthesis|chlorophyll|atp/)
     expect(result.studyGuide.sections.some((section) => section.takeaways.length > 0)).toBe(true)
     expect(result.studyGuide.sections.some((section) => section.terms.length > 0)).toBe(true)
     expect(result.studyGuide.sections.some((section) => section.examTips.length > 0)).toBe(true)
@@ -153,6 +153,68 @@ describe('local study guide and exam extractor', () => {
     expect(guide?.summary).toMatch(/glucose/)
   })
 
+  it('drops questions with a missing or non-integer correctIndex and answers that repeat the prompt', () => {
+    const extras = readModelExtras({
+      examQuestions: [
+        {
+          prompt: 'What is glycolysis in cells?',
+          choices: ['Splitting glucose', 'Copying DNA', 'Building a membrane', 'Storing fat'],
+          explanation: 'Missing index.',
+          topic: 'Glycolysis',
+        },
+        {
+          prompt: 'Where does the Krebs cycle run?',
+          choices: ['Matrix', 'Nucleus', 'Cytosol only', 'Cell wall'],
+          correctIndex: 1.5,
+          explanation: 'Not an integer.',
+          topic: 'Krebs cycle',
+        },
+        {
+          prompt: 'What is a firewall used for?',
+          choices: ['What is a firewall used for?', 'A password manager', 'A warm site', 'A badge reader'],
+          correctIndex: 0,
+          explanation: 'Repeats the prompt.',
+          topic: 'Network',
+        },
+        {
+          prompt: 'Which pigment absorbs light for photosynthesis?',
+          choices: ['Chlorophyll', 'Hemoglobin', 'Keratin', 'Collagen'],
+          correctIndex: 0,
+          explanation: 'Chlorophyll captures light.',
+          topic: 'Photosynthesis',
+        },
+      ],
+    })
+    expect(extras.examQuestions).toHaveLength(1)
+    expect(extras.examQuestions[0]?.prompt).toMatch(/pigment/)
+  })
+
+  it('drops near-duplicate exam prompts when merging chunks', () => {
+    const first = readModelExtras({
+      examQuestions: [
+        {
+          prompt: 'What is a firewall?',
+          choices: ['A traffic filter', 'A password manager', 'A warm site', 'A badge reader'],
+          correctIndex: 0,
+          explanation: 'It filters traffic.',
+          topic: 'Network',
+        },
+      ],
+    })
+    const second = readModelExtras({
+      examQuestions: [
+        {
+          prompt: 'What is a firewall',
+          choices: ['Filters traffic by policy', 'Stores passwords', 'A spare site', 'A door badge'],
+          correctIndex: 0,
+          explanation: 'Policy filter.',
+          topic: 'Network',
+        },
+      ],
+    })
+    expect(mergeExamQuestions([first.examQuestions, second.examQuestions])).toHaveLength(1)
+  })
+
   it('turns question-and-answer cards into short topic sections', () => {
     const pack = buildStudyPack({
       text: '',
@@ -176,7 +238,7 @@ describe('local study guide and exam extractor', () => {
     )
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.error).toBe('captions')
+    expect(result.error).toBe('disabled')
     expect(result).not.toHaveProperty('cards')
   })
 })
