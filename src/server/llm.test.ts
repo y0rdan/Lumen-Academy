@@ -99,12 +99,14 @@ describe('generation prompt', () => {
     })
     expect(prompt).toContain('Write 3-6 flashcards and 3-8 exam questions')
     expect(prompt).toContain('one or two short sentences')
-    expect(prompt).toContain('Do not include a studyGuide field')
+    expect(prompt).toContain('Also return studyGuide as JSON')
+    expect(prompt).toContain('4–8 useful sections')
   })
 
   it('keeps the system prompt far shorter than the old repeated version', () => {
     expect(SYSTEM_PROMPT.length).toBeLessThan(4_000)
-    expect(SYSTEM_PROMPT).toContain('SC-100')
+    expect(SYSTEM_PROMPT).toContain('certification instructor')
+    expect(SYSTEM_PROMPT).toContain('comprehensive educational guide')
     expect(SYSTEM_PROMPT).toContain('exam')
   })
 
@@ -150,11 +152,11 @@ const sampleCards = {
 }
 
 describe('OpenRouter request and retries', () => {
-  it('turns reasoning off with the documented enabled:false flag', async () => {
+  it('disables reasoning effort for OpenRouter requests', async () => {
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const payload = JSON.parse(String(init?.body)) as { reasoning?: { enabled?: boolean; effort?: string } }
-      expect(payload.reasoning).toEqual({ enabled: false })
-      expect(payload.reasoning?.effort).toBeUndefined()
+      expect(payload.reasoning).toEqual({ effort: 'none' })
+      expect(payload.reasoning?.enabled).toBeUndefined()
       return modelResponse(sampleCards)
     })
     const result = await completeWithLlm(

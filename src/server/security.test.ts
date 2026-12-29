@@ -29,7 +29,7 @@ describe('transport and browser guards', () => {
     expect(wranglerConfig).toMatch(/run_worker_first\s*=\s*true/)
     expect(wranglerConfig).not.toMatch(/run_worker_first\s*=\s*\[/)
     expect(wranglerConfig).toContain('LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"')
-    expect(wranglerConfig).toContain('LLM_MODEL = "deepseek/deepseek-v4.1-flash"')
+    expect(wranglerConfig).toContain('LLM_MODEL = "deepseek/deepseek-v4.1-flash-1214"')
 
     const assets = {
       fetch: async () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
@@ -76,21 +76,45 @@ describe('transport and browser guards', () => {
   it('reports model availability on health without exposing secrets', async () => {
     const configured = await handleApi(new Request('http://lumen-academy.test/api/health'), { LLM_API_KEY: 'secret', APP_ENV: 'production' })
     const configuredBody = await configured.json()
-    expect(configuredBody).toEqual({ ok: true, llmConfigured: true })
+    expect(configuredBody).toEqual({
+      ok: true,
+      llmConfigured: true,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
     expect(JSON.stringify(configuredBody)).not.toContain('secret')
     expect(configured.headers.get('strict-transport-security')).toBe(HSTS)
 
+    const configuredModels = await handleApi(new Request('http://lumen-academy.test/api/health'), {
+      LLM_MODEL: 'standard-model',
+      LLM_MODEL_PRO: 'pro-model',
+    })
+    expect(await configuredModels.json()).toMatchObject({
+      models: { standard: 'standard-model', pro: 'pro-model' },
+    })
+
     const openRouter = await handleApi(new Request('http://lumen-academy.test/api/health'), { Open_router_API: 'router-secret' })
-    expect(await openRouter.json()).toEqual({ ok: true, llmConfigured: true })
+    expect(await openRouter.json()).toEqual({
+      ok: true,
+      llmConfigured: true,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
 
     const disabled = await handleApi(
       new Request('http://lumen-academy.test/api/health'),
       { LLM_API_KEY: 'secret', DISABLE_GENERATION: 'true' },
     )
-    expect(await disabled.json()).toEqual({ ok: true, llmConfigured: false })
+    expect(await disabled.json()).toEqual({
+      ok: true,
+      llmConfigured: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
 
     const missing = await handleApi(new Request('http://lumen-academy.test/api/health'), { APP_ENV: 'production' })
-    expect(await missing.json()).toEqual({ ok: true, llmConfigured: false })
+    expect(await missing.json()).toEqual({
+      ok: true,
+      llmConfigured: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
 
     const checkout = await handleApi(
       new Request('http://lumen-academy.test/api/checkout', { method: 'POST', body: JSON.stringify({ priceId: 'monthly' }) }),
@@ -113,7 +137,11 @@ describe('transport and browser guards', () => {
     expect(health.status).toBe(200)
     expect(health.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
     expect(health.headers.get('access-control-allow-credentials')).toBe('true')
-    expect(await health.json()).toEqual({ ok: true, llmConfigured: true })
+    expect(await health.json()).toEqual({
+      ok: true,
+      llmConfigured: true,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
 
     const preflight = await worker.fetch(
       new Request('https://lumen-academy.test/api/health', {
