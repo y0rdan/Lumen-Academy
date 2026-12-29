@@ -64,6 +64,8 @@ export function Layout() {
   const location = useLocation()
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(true)
   const resetOpened = useRef(false)
@@ -118,8 +120,27 @@ export function Layout() {
   useEffect(() => {
     if (!menuOpen) return
     closeRef.current?.focus()
+    const drawer = menuRef.current
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        return
+      }
+      if (event.key !== 'Tab' || !menuRef.current) return
+      const focusable = menuRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      )
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) {
+        event.preventDefault()
+      } else if (event.shiftKey && (document.activeElement === first || !menuRef.current.contains(document.activeElement))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !menuRef.current.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -127,6 +148,7 @@ export function Layout() {
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
+      if (drawer?.contains(document.activeElement)) menuTriggerRef.current?.focus()
     }
   }, [menuOpen])
 
@@ -246,6 +268,7 @@ export function Layout() {
               {t(app.locale, pageKey(location.pathname))}
             </p>
             <button
+              ref={menuTriggerRef}
               type="button"
               className="btn btn-ink btn-compact shrink-0"
               aria-expanded={menuOpen}
@@ -291,8 +314,9 @@ export function Layout() {
 
         {menuOpen ? (
           <div className="fixed inset-0 z-40 lg:hidden">
-            <button type="button" className="absolute inset-0 bg-ink/45" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
+            <button type="button" tabIndex={-1} className="absolute inset-0 bg-ink/45" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
             <div
+              ref={menuRef}
               id="site-menu"
               role="dialog"
               aria-modal="true"
