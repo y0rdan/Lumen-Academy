@@ -365,24 +365,27 @@ async function callOnce(
     const payload = (await response.json()) as {
       choices?: Array<{
         finish_reason?: string
-        message?: {
-          content?: string
-        }
+        message?: { content?: string }
+        error?: { code?: number | string; message?: string }
       }>
-      error?: {
-        message?: string
-      }
+      error?: { code?: number | string; message?: string }
     }
 
     const choice = payload.choices?.[0]
     const content = choice?.message?.content
     const finishReason = choice?.finish_reason
+    const providerError = choice?.error ?? payload.error
+
+    if (providerError) {
+      console.error('LLM provider error', providerError.code, providerError.message)
+      return { status: response.status, draft: null, finishReason }
+    }
 
     if (!content) {
       console.error(
         'LLM empty answer',
         finishReason,
-        payload.error?.message,
+        providerError?.message,
       )
 
       return {
