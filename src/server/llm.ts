@@ -271,8 +271,8 @@ export interface LlmCallResult {
 }
 
 function safeProviderErrorDetail(status: number, message?: string): string {
-  const safe = (message ?? '').replace(/Bearer\\s+\\S+/gi, '[redacted credential]').replace(/(?:sk|or)-[A-Za-z0-9_-]{12,}/g, '[redacted credential]').replace(/https?:\\/\\/\\S+/gi, '[provider URL]').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 180)
-  return safe ? `Provider returned HTTP ${status}: ${safe}` : `Provider returned HTTP ${status}.`
+  const safe = (message ?? '').replace(/Bearer\s+\S+/gi, '[redacted credential]').replace(/\b(?:sk|or)-[A-Za-z0-9_-]{12,}\b/g, '[redacted credential]').replace(/\bhttps?:\/\/\S+/gi, '[provider URL]').replace(/[\r\n]+/g, ' ').trim().slice(0, 180)
+  return safe ? \`Provider returned HTTP \${status}: \${safe}\` : \`Provider returned HTTP \${status}.\`
 }
 
 export interface LlmRuntime {
