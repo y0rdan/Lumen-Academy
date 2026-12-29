@@ -659,15 +659,6 @@ export async function completeWithLlm(
     return { draft: primary.draft, modelTier: selection.tier }
   }
 
-  if (selection.fallback && (runtime.deadline ?? 0) - now() >= MIN_RETRY_MS) {
-    console.error('Pro model failed, retrying only the chunks that failed')
-    const fallback = await completeSource(env, fetchImpl, key, input, selection.fallback, runtime, primary.drafts)
-    if (fallback.draft) {
-      const usedFallback = fallback.drafts.some((draft, index) => Boolean(draft) && !primary.drafts[index])
-      return { draft: fallback.draft, modelTier: usedFallback ? 'standard' : selection.tier }
-    }
-  }
-
   if (primary.draft) {
     return { draft: primary.draft, modelTier: selection.tier }
   }
