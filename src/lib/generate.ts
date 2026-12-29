@@ -42,6 +42,7 @@ export interface GenerateSuccess {
 
 export interface GenerateFailure {
   ok: false
+  detail?: string
   error: 'empty' | 'too_short' | 'bad_url' | 'invalid' | 'too_long' | 'disabled' | 'rate_limited' | 'quota' | 'captions' | 'sign_in_required' | 'ai_failed'
 }
 
@@ -422,12 +423,12 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
         : null
     } catch (error) {
       console.error('AI generation failed:', error)
-      return { ok: false, error: 'ai_failed' }
+      return { ok: false, error: 'ai_failed', detail: 'The AI provider request failed. Check the Cloudflare Worker logs for the provider response.' }
     }
 
     if (!model || !Array.isArray(model.cards) || model.cards.length < MIN_CARDS) {
       console.error('AI returned no usable cards:', model && Array.isArray(model.cards) ? model.cards.length : 'no result')
-      return { ok: false, error: 'ai_failed' }
+      return { ok: false, error: 'ai_failed', detail: 'The AI provider returned no usable generation. Check the Cloudflare Worker logs for the provider status and message.' }
     }
 
     return withPack(
