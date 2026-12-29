@@ -29,7 +29,7 @@ describe('transport and browser guards', () => {
     expect(wranglerConfig).toMatch(/run_worker_first\s*=\s*true/)
     expect(wranglerConfig).not.toMatch(/run_worker_first\s*=\s*\[/)
     expect(wranglerConfig).toContain('LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"')
-    expect(wranglerConfig).toContain('LLM_MODEL = "deepseek/deepseek-v4.1-flash"')
+    expect(wranglerConfig).toContain('LLM_MODEL = "deepseek/deepseek-v4.1-flash-1214"')
 
     const assets = {
       fetch: async () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
