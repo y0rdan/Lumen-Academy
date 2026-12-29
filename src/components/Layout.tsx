@@ -314,7 +314,7 @@ export function Layout() {
 
         {menuOpen ? (
           <div className="fixed inset-0 z-40 lg:hidden">
-            <button type="button" tabIndex={-1} className="absolute inset-0 bg-ink/45" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
+            <button type="button" tabIndex={-1} className="absolute inset-0 bg-black/55" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
             <div
               ref={menuRef}
               id="site-menu"
