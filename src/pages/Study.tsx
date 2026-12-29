@@ -210,26 +210,25 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         </div>
 
         <div className="flip-scene mx-auto mt-5 w-full max-w-xl" aria-live="polite">
-          {flipped ? (
-            <button
-              type="button"
-              className="flashcard-face flashcard-back notebook rounded-[1.75rem] px-6 py-6 pl-14 text-left"
-              onClick={() => setFlipped(false)}
-            >
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'answer')}</span>
-              <span className="card-face-text mt-4 block">{item.card.back}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="flashcard-face notebook rounded-[1.75rem] px-6 pb-16 pt-6 pl-14 text-left"
-              onClick={() => setFlipped(true)}
-            >
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'question')}</span>
-              <span className="card-face-text mt-4 block">{item.card.front}</span>
-              <span className="absolute bottom-5 left-14 right-6 text-sm text-muted">{t(app.locale, 'flipHint')}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className="flashcard-flipper"
+            aria-label={`${t(app.locale, flipped ? 'answer' : 'question')}: ${flipped ? item.card.back : item.card.front}`}
+            aria-pressed={flipped}
+            onClick={() => setFlipped((value) => !value)}
+          >
+            <span className={cx('flashcard-inner', flipped && 'flashcard-inner-flipped')}>
+              <span aria-hidden="true" className="flashcard-face notebook rounded-[1.75rem] px-6 pb-16 pt-6 pl-14 text-left">
+                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'question')}</span>
+                <span className="card-face-text mt-4 block">{item.card.front}</span>
+                <span className="absolute bottom-5 left-14 right-6 text-sm text-muted">{t(app.locale, 'flipHint')}</span>
+              </span>
+              <span aria-hidden="true" className="flashcard-face flashcard-back notebook rounded-[1.75rem] px-6 py-6 pl-14 text-left">
+                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'answer')}</span>
+                <span className="card-face-text mt-4 block">{item.card.back}</span>
+              </span>
+            </span>
+          </button>
         </div>
 
         {flipped ? (

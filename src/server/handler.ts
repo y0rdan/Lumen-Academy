@@ -125,6 +125,10 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
     return json({
       ok: true,
       llmConfigured: Boolean(llmApiKey(env)) && !generationDisabled(env),
+      models: {
+        standard: selectGenerationModels(env, 'free').primary,
+        pro: selectGenerationModels(env, 'pro').primary,
+      },
     })
   }
 
