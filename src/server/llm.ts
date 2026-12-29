@@ -177,7 +177,7 @@ Write every generated field in ${languageName}.
 ${certPromptBlock(cert, language)}
 ${deckNamePromptBlock(deckName, language)}
 
-Write ${ask.cardsMin}-${ask.cardsMax} flashcards and ${ask.questionsMin}-${ask.questionsMax} exam questions if the source supports them. ${lengthHint} Do not include a studyGuide field.
+Write ${ask.cardsMin}-${ask.cardsMax} flashcards and ${ask.questionsMin}-${ask.questionsMax} exam questions if the source supports them. ${lengthHint} Also return studyGuide as JSON with a concise summary and 4–8 useful sections. Each section must include a title, 2–5 substantive takeaways, up to 6 key terms with definitions, relevant formulas, and practical exam tips. Expand beyond the submitted notes with accurate prerequisite, architecture, implementation, operations, security, troubleshooting, and scenario knowledge where relevant. Do not claim external research or citations.
 
 Source:
 <user_source>
@@ -328,7 +328,7 @@ async function callOnce(
   }
 
   if (url.includes('openrouter.ai')) {
-    body.reasoning = { enabled: false }
+    body.reasoning = { effort: 'none' }
   }
 
   try {
@@ -365,24 +365,27 @@ async function callOnce(
     const payload = (await response.json()) as {
       choices?: Array<{
         finish_reason?: string
-        message?: {
-          content?: string
-        }
+        message?: { content?: string }
+        error?: { code?: number | string; message?: string }
       }>
-      error?: {
-        message?: string
-      }
+      error?: { code?: number | string; message?: string }
     }
 
     const choice = payload.choices?.[0]
     const content = choice?.message?.content
     const finishReason = choice?.finish_reason
+    const providerError = choice?.error ?? payload.error
+
+    if (providerError) {
+      console.error('LLM provider error', providerError.code, providerError.message)
+      return { status: response.status, draft: null, finishReason }
+    }
 
     if (!content) {
       console.error(
         'LLM empty answer',
         finishReason,
-        payload.error?.message,
+        providerError?.message,
       )
 
       return {
@@ -524,7 +527,7 @@ function attachLocalGuide(
   return {
     ...draft,
     examQuestions: draft.examQuestions && draft.examQuestions.length >= 3 ? draft.examQuestions : local.examQuestions,
-    studyGuide: local.studyGuide,
+    studyGuide: draft.studyGuide && draft.studyGuide.sections.length > 0 ? draft.studyGuide : local.studyGuide,
   }
 }
 
@@ -584,7 +587,17 @@ function mergeDrafts(
       examQuestions: mergeExamQuestions(
         drafts.map((draft) => draft?.examQuestions ?? []),
       ),
-      studyGuide: null,
+      studyGuide: (() => {
+        const guides = drafts.map((draft) => draft?.studyGuide).filter((guide): guide is NonNullable<LlmDraft['studyGuide']> => Boolean(guide))
+        const seen = new Set<string>()
+        const sections = guides.flatMap((guide) => guide.sections).filter((section) => {
+          const key = section.title.trim().toLowerCase()
+          if (!key || seen.has(key)) return false
+          seen.add(key)
+          return true
+        }).slice(0, 8)
+        return sections.length ? { summary: guides.map((guide) => guide.summary).filter(Boolean).join(' ').slice(0, 500), sections } : null
+      })(),
     },
     input,
   )

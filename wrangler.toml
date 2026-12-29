@@ -20,8 +20,8 @@ APP_ENV = "production"
 APP_URL = "https://lumen-academy.yordan-borges.workers.dev"
 DISABLE_GENERATION = "false"
 LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-LLM_MODEL = "deepseek/deepseek-v4.1-flash"
-LLM_MODEL_PRO = "deepseek/deepseek-v4-pro"
+LLM_MODEL = "deepseek/deepseek-v4.1-flash-1214"
+LLM_MODEL_PRO = "deepseek/deepseek-v4-pro-0813"
 
 
 
