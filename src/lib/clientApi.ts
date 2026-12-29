@@ -70,16 +70,26 @@ export async function fetchHealth(): Promise<{
   online: boolean
   llmConfigured: boolean
   billingEnabled: boolean
+  models?: { standard: string; pro: string }
 }> {
   const offline = { online: false, llmConfigured: false, billingEnabled: false }
   try {
     const response = await apiFetch('/api/health')
     if (!response.ok) return offline
-    const data = (await response.json()) as { llmConfigured?: boolean; billingEnabled?: boolean }
+    const data = (await response.json()) as {
+      llmConfigured?: boolean
+      billingEnabled?: boolean
+      models?: { standard?: unknown; pro?: unknown }
+    }
+    const models =
+      typeof data.models?.standard === 'string' && typeof data.models.pro === 'string'
+        ? { standard: data.models.standard, pro: data.models.pro }
+        : undefined
     return {
       online: true,
       llmConfigured: Boolean(data.llmConfigured),
       billingEnabled: Boolean(data.billingEnabled),
+      ...(models ? { models } : {}),
     }
   } catch {
     return offline

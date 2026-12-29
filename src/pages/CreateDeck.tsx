@@ -72,12 +72,14 @@ export function CreateDeck() {
   const [error, setError] = useState<MessageKey | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [health, setHealth] = useState<'local' | 'model' | 'offline'>('local')
+  const [modelNames, setModelNames] = useState<{ standard: string; pro: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
     void fetchHealth().then((result) => {
       if (cancelled) return
       setHealth(!result.online ? 'offline' : result.llmConfigured ? 'model' : 'local')
+      setModelNames(result.models ?? null)
     })
     return () => {
       cancelled = true
@@ -220,6 +222,11 @@ export function CreateDeck() {
         </div>
       </div>
       <p className="text-sm text-muted">{t(app.locale, app.plan === 'pro' ? 'createProModelHint' : 'createUpgradeModel')}</p>
+      {health === 'model' && modelNames ? (
+        <p className="text-sm text-muted">
+          {t(app.locale, 'createModelName', { model: modelNames[app.plan === 'pro' ? 'pro' : 'standard'] })}
+        </p>
+      ) : null}
       <p className="text-sm text-muted">{t(app.locale, 'languageNote')}</p>
 
       <div className="grid gap-3 sm:grid-cols-3">
