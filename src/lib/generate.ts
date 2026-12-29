@@ -42,6 +42,7 @@ export interface GenerateSuccess {
 
 export interface GenerateFailure {
   ok: false
+  detail?: string
   error: 'empty' | 'too_short' | 'bad_url' | 'invalid' | 'too_long' | 'disabled' | 'rate_limited' | 'quota' | 'captions' | 'sign_in_required' | 'ai_failed'
 }
 
@@ -413,32 +414,6 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   const sourceLabel = sourceType === 'pdf' ? 'PDF' : sourceType === 'txt' ? 'TXT' : ''
 
   const fromModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
-    const localFallback = (): GenerateResult => {
-      const local = generateFromText(text, {
-        language,
-        title: requestedTitle || titleHint,
-        cert: requestedCert,
-      })
-      if (!local.ok) return local
-      return withPack(
-        {
-          ok: true,
-          demo: false,
-          fallback: true,
-          truncated,
-          title: local.title,
-          description: describe(sourceType, local.cards.length, language),
-          cards: local.cards,
-          sourceLabel: label,
-          language,
-          sourceType,
-        },
-        text,
-        null,
-        requestedCert,
-      )
-    }
-
     let model: LlmDraft | null = null
     try {
       model = tools.completeWithLlm
@@ -446,12 +421,12 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
         : null
     } catch (error) {
       console.error('AI generation failed:', error)
-      return localFallback()
+      return { ok: false, error: 'ai_failed', detail: 'The AI provider request failed. Check the Cloudflare Worker logs for the provider response.' }
     }
 
     if (!model || !Array.isArray(model.cards) || model.cards.length < MIN_CARDS) {
       console.error('AI returned no usable cards:', model && Array.isArray(model.cards) ? model.cards.length : 'no result')
-      return localFallback()
+      return { ok: false, error: 'ai_failed', detail: 'The AI provider returned no usable generation. Check the Cloudflare Worker logs for the provider status and message.' }
     }
 
     return withPack(

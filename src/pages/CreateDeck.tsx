@@ -70,6 +70,7 @@ export function CreateDeck() {
   const [extracting, setExtracting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<MessageKey | null>(null)
+  const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [health, setHealth] = useState<'local' | 'model' | 'offline'>('local')
   const [modelNames, setModelNames] = useState<{ standard: string; pro: string } | null>(null)
@@ -124,6 +125,7 @@ export function CreateDeck() {
 
   const generate = async () => {
     setError(null)
+    setErrorDetail(null)
     const sourceType: DeckSource = tab === 'notes' ? 'notes' : fileKind
     let text = tab === 'notes' ? notes : fileText
     let nextTitle = title.trim()
@@ -143,6 +145,7 @@ export function CreateDeck() {
       if (result.error === 'sign_in_required') app.openAuth('signin')
       setDraft(null)
       setError(errorKey(result.error))
+      setErrorDetail(result.detail ?? null)
       return
     }
     if (result.signInRequired) {
@@ -341,9 +344,11 @@ export function CreateDeck() {
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-2xl bg-rose px-4 py-3 text-sm font-medium text-ember-deep">
-          {t(app.locale, error)}
-        </p>
+        <div role="alert" className="rounded-2xl bg-rose px-4 py-3 text-sm font-medium text-ember-deep">
+          <p>{t(app.locale, error)}</p>
+          {errorDetail ? <p className="mt-2 text-xs font-normal">{t(app.locale, 'serverDetail')}: {errorDetail}</p> : null}
+          {errorDetail ? <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => void generate()} disabled={busy || extracting}>{t(app.locale, 'retry')}</button> : null}
+        </div>
       ) : null}
 
       <button type="button" className={primaryBtn} onClick={() => void generate()} disabled={busy || extracting}>
