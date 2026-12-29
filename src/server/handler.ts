@@ -273,6 +273,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       }
     }
     let modelTier: 'pro' | 'standard' = 'standard'
+    let generationErrorDetail: string | undefined
     const releaseGuest = async () => {
       if (guestReserved && guestKey) {
         await store.releaseRate(guestKey, DAY_MS, now)
@@ -306,6 +307,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
               }
               const completed = await completeWithLlm(env, fetchImpl, input, { plan, ...deps.llmRuntime })
               modelTier = completed.modelTier
+              generationErrorDetail = completed.errorDetail
               if (completed.draft) {
                 await store.putGenerationCache(cacheKey, JSON.stringify(completed.draft), new Date(now).toISOString())
               }
@@ -316,7 +318,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       if (!result.ok) {
         await releaseQuota()
         await releaseGuest()
-        return json(result)
+        return json({ ...result, ...(generationErrorDetail ? { detail: generationErrorDetail } : {}) })
       }
       if (result.fallback || quotaExceeded) {
         await releaseQuota()

@@ -267,18 +267,6 @@ export function Layout() {
             <p id={titleId} className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
               {t(app.locale, pageKey(location.pathname))}
             </p>
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              className="btn btn-ink btn-compact shrink-0"
-              aria-expanded={menuOpen}
-              aria-controls="site-menu"
-              data-testid="menu-button"
-              onClick={() => setMenuOpen(true)}
-            >
-              <Icon name="menu" />
-              {t(app.locale, 'menuOpen')}
-            </button>
           </div>
         </header>
 

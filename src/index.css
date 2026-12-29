@@ -146,8 +146,10 @@ html.native-ios select {
 }
 
 .mobile-bottom-icon {
-  width: 2rem;
-  height: 2rem;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: block;
 }
 
 .mobile-page-content {
