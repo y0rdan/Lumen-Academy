@@ -267,6 +267,12 @@ export interface LlmCallResult {
   status: number
   draft: LlmDraft | null
   finishReason?: string
+  errorDetail?: string
+}
+
+function safeProviderErrorDetail(status: number, message?: string): string {
+  const safe = (message ?? '').replace(/Bearer\\s+\\S+/gi, '[redacted credential]').replace(/(?:sk|or)-[A-Za-z0-9_-]{12,}/g, '[redacted credential]').replace(/https?:\\/\\/\\S+/gi, '[provider URL]').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 180)
+  return safe ? `Provider returned HTTP ${status}: ${safe}` : `Provider returned HTTP ${status}.`
 }
 
 export interface LlmRuntime {
@@ -350,16 +356,16 @@ async function callOnce(
     })
 
     if (!response.ok) {
-      console.error(
-        'LLM HTTP error',
-        response.status,
-        (await response.text()).slice(0, 500),
-      )
-
-      return {
-        status: response.status,
-        draft: null,
+      const responseText = await response.text()
+      let providerMessage: string | undefined
+      try {
+        const parsed = JSON.parse(responseText) as { error?: { message?: unknown } }
+        if (typeof parsed.error?.message === 'string') providerMessage = parsed.error.message
+      } catch {
+        // Do not expose arbitrary HTML or response bodies to the client.
       }
+      console.error('LLM HTTP error', response.status, responseText.slice(0, 500))
+      return { status: response.status, draft: null, errorDetail: safeProviderErrorDetail(response.status, providerMessage) }
     }
 
     const payload = (await response.json()) as {
@@ -378,7 +384,7 @@ async function callOnce(
 
     if (providerError) {
       console.error('LLM provider error', providerError.code, providerError.message)
-      return { status: response.status, draft: null, finishReason }
+      return { status: response.status, draft: null, finishReason, errorDetail: safeProviderErrorDetail(response.status, providerError.message) }
     }
 
     if (!content) {
@@ -391,6 +397,7 @@ async function callOnce(
         status: response.status,
         draft: null,
         finishReason,
+        errorDetail: `Provider returned an empty response (HTTP ${response.status}).`,
       }
     }
 
@@ -408,6 +415,7 @@ async function callOnce(
       status: response.status,
       draft,
       finishReason,
+      ...(!draft ? { errorDetail: `Provider returned an unreadable response (HTTP ${response.status}).` } : {}),
     }
   } catch (error) {
     console.error(
@@ -419,6 +427,7 @@ async function callOnce(
     return {
       status: 0,
       draft: null,
+      errorDetail: 'Network request failed or timed out while contacting the AI provider.',
     }
   } finally {
     clearTimeout(timer)
@@ -438,6 +447,7 @@ export async function completeChunk(
   },
   model: string,
   runtime: LlmRuntime = {},
+  onFailure?: (detail: string) => void,
 ): Promise<LlmDraft | null> {
   const now = runtime.now ?? Date.now
   const sleep = runtime.sleep ?? defaultSleep
@@ -480,6 +490,7 @@ export async function completeChunk(
       model,
     )
 
+    if (result.errorDetail) onFailure?.(result.errorDetail)
     if (result.draft) {
       return result.draft
     }
@@ -545,6 +556,7 @@ async function runChunks(
   model: string,
   runtime: LlmRuntime,
   fewer = false,
+  onFailure?: (detail: string) => void,
 ): Promise<Array<LlmDraft | null>> {
   const ask = chunkAsk(chunks.length, fewer)
   const drafts: Array<LlmDraft | null> = chunks.map(() => null)
@@ -557,6 +569,7 @@ async function runChunks(
         { ...input, text: chunks[index] ?? '', ask },
         model,
         runtime,
+        onFailure,
       )
       return { index, draft }
     }),
@@ -615,12 +628,13 @@ async function completeSource(
   model: string,
   runtime: LlmRuntime,
   existing?: Array<LlmDraft | null>,
+  onFailure?: (detail: string) => void,
 ): Promise<{ draft: LlmDraft | null; drafts: Array<LlmDraft | null> }> {
   const chunks = selectSourceChunks(input.text)
   const pending = existing
     ? existing.map((draft, index) => (draft ? -1 : index)).filter((index) => index >= 0)
     : chunks.map((_, index) => index)
-  const fresh = await runChunks(env, fetchImpl, key, input, chunks, pending.length > 0 ? pending : [], model, runtime)
+  const fresh = await runChunks(env, fetchImpl, key, input, chunks, pending.length > 0 ? pending : [], model, runtime, false, onFailure)
   const drafts = chunks.map((_, index) => existing?.[index] ?? fresh[index] ?? null)
   return { draft: mergeDrafts(drafts, input), drafts }
 }
@@ -635,7 +649,7 @@ export async function completeWithLlm(
     cert?: string
   },
   options: { plan?: 'free' | 'pro' } & LlmRuntime = {},
-): Promise<{ draft: LlmDraft | null; modelTier: ModelTier }> {
+): Promise<{ draft: LlmDraft | null; modelTier: ModelTier; errorDetail?: string }> {
   const key = llmApiKey(env)
 
   if (!key) {
@@ -653,7 +667,8 @@ export async function completeWithLlm(
 
   const plan = options.plan === 'pro' ? 'pro' : 'free'
   const selection = selectGenerationModels(env, plan)
-  const primary = await completeSource(env, fetchImpl, key, input, selection.primary, runtime)
+  let errorDetail: string | undefined
+  const primary = await completeSource(env, fetchImpl, key, input, selection.primary, runtime, undefined, (detail) => { errorDetail = detail })
 
   if (primary.draft && primary.drafts.every((draft) => draft)) {
     return { draft: primary.draft, modelTier: selection.tier }
@@ -663,7 +678,7 @@ export async function completeWithLlm(
     return { draft: primary.draft, modelTier: selection.tier }
   }
 
-  return { draft: null, modelTier: 'standard' }
+  return { draft: null, modelTier: 'standard', errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
 }
 
 export async function generationCacheKey(input: {
