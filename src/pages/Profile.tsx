@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
 import { t } from '../i18n'
@@ -13,10 +13,7 @@ export function Profile() {
   const [password, setPassword] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [formMessage, setFormMessage] = useState('')
-  const [formError, setFormError] = useState(false)
-  const [billingMessage, setBillingMessage] = useState('')
-  const [billingError, setBillingError] = useState(false)
+  const [message, setMessage] = useState('')
 
   useEffect(() => {
     if (app.session.mode !== 'account') {
@@ -36,37 +33,19 @@ export function Profile() {
     }
   }, [app.session.mode, app.session.userId, app.session.email])
 
-  const nativeBilling = isNativeApp()
-
   if (app.session.mode !== 'account') {
     return (
-      <div className="profile-page" data-testid="profile-page">
+      <div className="profile-page">
         <header className="profile-hero">
-          <div>
-            <p className="profile-kicker">{t(app.locale, 'account')}</p>
-            <h1 className="display mt-2 text-4xl">{t(app.locale, 'profileTitle')}</h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted">{t(app.locale, 'authIntro')}</p>
-          </div>
-          <span className="profile-avatar" aria-hidden="true">L</span>
+          <p className="profile-kicker">{t(app.locale, 'account')}</p>
+          <h1 className="display text-4xl">{t(app.locale, 'profileTitle')}</h1>
         </header>
-        <section className="notebook profile-card profile-guest-card">
-          <div className="profile-card-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21a8 8 0 0 0-16 0" />
-              <circle cx="12" cy="8" r="4" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="font-display text-2xl">{t(app.locale, 'account')}</h2>
-            <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">{t(app.locale, 'authIntro')}</p>
-            <button type="button" className={`${primaryBtn} mt-5`} onClick={() => app.openAuth('signin')}>
-              {t(app.locale, 'signIn')}
-            </button>
-          </div>
+        <section className="notebook profile-card">
+          <p className="text-sm leading-relaxed text-muted">{t(app.locale, 'authIntro')}</p>
+          <button type="button" className={`${primaryBtn} btn-block mt-6 sm:w-auto`} onClick={() => app.openAuth('signin')}>
+            {t(app.locale, 'signIn')}
+          </button>
         </section>
-        <p className="profile-legal">
-          <Link className="font-semibold underline decoration-line underline-offset-4" to="/legal/terms">{t(app.locale, 'terms')}</Link>
-        </p>
       </div>
     )
   }
@@ -76,149 +55,115 @@ export function Profile() {
   const isPro = plan === 'pro' && ['active', 'trialing', 'past_due'].includes(planStatus)
   const trialing = isPro && planStatus === 'trialing'
   const accountEmail = user?.email || app.session.email || email
-  const periodEnd = user?.currentPeriodEnd ? new Date(user.currentPeriodEnd) : null
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const save = async () => {
     setBusy(true)
-    setFormMessage('')
-    setFormError(false)
+    setMessage('')
     const result = await updateAccount({ email, password, currentPassword })
     setBusy(false)
     if (!result.ok) {
-      setFormError(true)
-      setFormMessage(
-        result.error === 'email_taken'
-          ? t(app.locale, 'authTaken')
-          : result.error === 'weak_password'
-            ? t(app.locale, 'authWeak')
-            : t(app.locale, 'authGeneric'),
-      )
+      setMessage(result.error === 'email_taken'
+        ? t(app.locale, 'authTaken')
+        : result.error === 'weak_password'
+          ? t(app.locale, 'authWeak')
+          : t(app.locale, 'authGeneric'))
       return
     }
     setUser(result.user ?? user)
     setPassword('')
     setCurrentPassword('')
-    setFormMessage(t(app.locale, 'profileSaved'))
+    setMessage(t(app.locale, 'profileSaved'))
     app.reload()
   }
 
+  const nativeBilling = isNativeApp()
   const manageBilling = async () => {
-    setBillingMessage('')
-    setBillingError(false)
     if (nativeBilling) return
+    setBusy(true)
     if (!isPro) {
       app.openUpgrade()
+      setBusy(false)
       return
     }
-    setBusy(true)
     const result = await openPortal()
     setBusy(false)
-    if (result.ok) {
-      window.location.assign(result.url)
-      return
-    }
-    setBillingError(true)
-    setBillingMessage(t(app.locale, result.error === 'billing_disabled' ? 'billingDisabled' : 'authGeneric'))
+    if (result.ok) window.location.assign(result.url)
   }
 
   return (
     <div className="profile-page" data-testid="profile-page">
       <header className="profile-hero">
-        <div>
-          <p className="profile-kicker">{t(app.locale, 'account')}</p>
-          <h1 className="display mt-2 text-4xl">{t(app.locale, 'profileTitle')}</h1>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-muted">{t(app.locale, 'profileDetails')}</p>
-        </div>
-        <div className="profile-hero-account">
-          <span className="profile-avatar" aria-hidden="true">{accountEmail.slice(0, 1).toUpperCase() || 'L'}</span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{accountEmail}</p>
-            <span className={isPro ? 'profile-plan-badge profile-plan-pro' : 'profile-plan-badge'}>
-              {isPro ? t(app.locale, 'proPlanLabel') : t(app.locale, 'freePlanLabel')}
-            </span>
-          </div>
-        </div>
+        <p className="profile-kicker">{t(app.locale, 'account')}</p>
+        <h1 className="display text-4xl">{t(app.locale, 'profileTitle')}</h1>
       </header>
 
-      <div className="profile-layout">
-        <section className="notebook profile-card profile-membership" aria-labelledby="profile-membership-heading">
-          <div className="profile-card-heading">
-            <div>
-              <p className="profile-card-eyebrow">{t(app.locale, 'accountPlan')}</p>
-              <h2 id="profile-membership-heading" className="mt-1 font-display text-2xl">{t(app.locale, 'profileMembership')}</h2>
-            </div>
-          </div>
-          <div className="profile-membership-status">
-            <span className={isPro ? 'profile-status-dot profile-status-pro' : 'profile-status-dot'} />
-            <p className="text-lg font-semibold">
-              {trialing ? t(app.locale, 'profileTrial') : isPro ? t(app.locale, 'profileMemberPro') : t(app.locale, 'profileMemberFree')}
-            </p>
-          </div>
-          {isPro ? (
-            <div className="profile-period">
-              <span className="text-sm text-muted">{t(app.locale, trialing ? 'profileTrialEnds' : 'profileRenewal')}</span>
-              <span className="text-sm font-semibold">
-                {periodEnd && Number.isFinite(periodEnd.getTime()) ? periodEnd.toLocaleDateString(app.locale) : planStatus}
-              </span>
-            </div>
-          ) : (
-            <p className="mt-3 text-sm leading-relaxed text-muted">{t(app.locale, 'profileCancelHint')}</p>
-          )}
-          {trialing ? <p className="mt-4 text-sm leading-relaxed text-muted">{t(app.locale, 'profileTrialHint')}</p> : null}
-          {isPro ? <p className="mt-4 text-sm leading-relaxed text-muted">{t(app.locale, 'createProModelHint')}</p> : null}
-          <p className="mt-4 text-sm leading-relaxed text-muted">{t(app.locale, nativeBilling ? 'nativeBillingBody' : 'profileCancelHint')}</p>
-          {nativeBilling ? (
-            <p className="mt-3 rounded-xl bg-paper/70 p-3 text-sm leading-relaxed text-muted">{t(app.locale, 'nativeBillingHint')}</p>
-          ) : (
-            <button type="button" className={`${isPro ? secondaryBtn : primaryBtn} mt-5 w-full`} onClick={() => void manageBilling()} disabled={busy}>
-              {isPro ? t(app.locale, 'profileManageBilling') : t(app.locale, 'profileUpgrade')}
-            </button>
-          )}
-          {billingMessage ? <p className={billingError ? 'profile-feedback profile-feedback-error' : 'profile-feedback'} role={billingError ? 'alert' : 'status'}>{billingMessage}</p> : null}
-        </section>
-
-        <section className="notebook profile-card profile-account-card" aria-labelledby="profile-account-heading">
-          <div className="profile-card-heading">
-            <div>
-              <p className="profile-card-eyebrow">{t(app.locale, 'account')}</p>
-              <h2 id="profile-account-heading" className="mt-1 font-display text-2xl">{t(app.locale, 'profileEmail')}</h2>
-            </div>
-          </div>
-          <p className="profile-account-email break-all">{accountEmail}</p>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{t(app.locale, 'storageAccount')}</p>
-          <button type="button" className={`${secondaryBtn} mt-5 w-full`} data-testid="profile-sign-out" onClick={() => void app.signOutAccount()}>
+      <section className="notebook profile-card" aria-labelledby="profile-account-heading">
+        <h2 id="profile-account-heading" className="font-display text-2xl">{t(app.locale, 'account')}</h2>
+        <p className="mt-3 text-base font-semibold break-all">{accountEmail}</p>
+        <p className="mt-1 text-sm text-muted">{t(app.locale, 'storageAccount')}</p>
+        <div className="profile-actions mt-6">
+          <button
+            type="button"
+            className={`${secondaryBtn} btn-block sm:w-auto`}
+            data-testid="profile-sign-out"
+            onClick={() => void app.signOutAccount()}
+          >
             {t(app.locale, 'profileSignOut')}
           </button>
-        </section>
+        </div>
+      </section>
 
-        <section className="notebook profile-card profile-details-card" aria-labelledby="profile-details-heading">
-          <div className="profile-card-heading">
-            <div>
-              <p className="profile-card-eyebrow">{t(app.locale, 'profileDetails')}</p>
-              <h2 id="profile-details-heading" className="mt-1 font-display text-2xl">{t(app.locale, 'profileDetails')}</h2>
-            </div>
+      <section className="notebook profile-card" aria-labelledby="profile-membership-heading">
+        <h2 id="profile-membership-heading" className="font-display text-2xl">{t(app.locale, 'profileMembership')}</h2>
+        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="profile-stat">
+            <dt className="text-sm text-muted">{t(app.locale, 'profileStatus')}</dt>
+            <dd className="mt-2 text-lg font-semibold">
+              {trialing ? t(app.locale, 'profileTrial') : isPro ? t(app.locale, 'profileMemberPro') : t(app.locale, 'profileMemberFree')}
+            </dd>
           </div>
-          <form className="profile-form" onSubmit={(event) => void save(event)}>
-            <label className="block">
-              <span className="text-sm font-semibold">{t(app.locale, 'profileEmail')}</span>
-              <input className={`${fieldClass} mt-2`} type="email" autoComplete="email" required data-testid="profile-email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold">{t(app.locale, 'profilePassword')}</span>
-              <input className={`${fieldClass} mt-2`} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
-              <span className="mt-2 block text-sm leading-relaxed text-muted">{t(app.locale, 'profilePasswordOptional')}</span>
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold">{t(app.locale, 'profileCurrentPassword')}</span>
-              <input className={`${fieldClass} mt-2`} type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
-            </label>
-            {formMessage ? <p className={formError ? 'profile-feedback profile-feedback-error' : 'profile-feedback'} role={formError ? 'alert' : 'status'}>{formMessage}</p> : null}
-            <button type="submit" className={`${primaryBtn} w-full`} disabled={busy || !email || !currentPassword}>
-              {busy ? t(app.locale, 'authWorking') : t(app.locale, 'profileSave')}
-            </button>
-          </form>
-        </section>
-      </div>
+          {isPro ? (
+            <div className="profile-stat">
+              <dt className="text-sm text-muted">{t(app.locale, trialing ? 'profileTrialEnds' : 'profileRenewal')}</dt>
+              <dd className="mt-2 text-lg font-semibold">
+                {user?.currentPeriodEnd ? new Date(user.currentPeriodEnd).toLocaleDateString(app.locale) : user?.planStatus ?? ''}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        {trialing ? <p className="mt-5 text-sm leading-relaxed text-muted">{t(app.locale, 'profileTrialHint')}</p> : null}
+        {isPro ? <p className="mt-4 text-sm leading-relaxed text-muted">{t(app.locale, 'createProModelHint')}</p> : null}
+        <p className="mt-5 text-sm leading-relaxed text-muted">{t(app.locale, nativeBilling ? 'nativeBillingBody' : 'profileCancelHint')}</p>
+        {nativeBilling ? (
+          <p className="mt-3 text-sm leading-relaxed text-muted">{t(app.locale, 'nativeBillingHint')}</p>
+        ) : (
+          <button type="button" className={`${primaryBtn} btn-block mt-6 sm:w-auto`} onClick={() => void manageBilling()} disabled={busy}>
+            {isPro ? t(app.locale, 'profileManageBilling') : t(app.locale, 'profileUpgrade')}
+          </button>
+        )}
+      </section>
+
+      <section className="notebook profile-card" aria-labelledby="profile-details-heading">
+        <h2 id="profile-details-heading" className="font-display text-2xl">{t(app.locale, 'profileDetails')}</h2>
+        <div className="mt-6 grid gap-5">
+          <label className="block">
+            <span className="text-sm font-semibold">{t(app.locale, 'profileEmail')}</span>
+            <input className={`${fieldClass} mt-2`} type="email" data-testid="profile-email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold">{t(app.locale, 'profilePassword')}</span>
+            <input className={`${fieldClass} mt-2`} type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+            <span className="mt-2 block text-sm leading-relaxed text-muted">{t(app.locale, 'profilePasswordOptional')}</span>
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold">{t(app.locale, 'profileCurrentPassword')}</span>
+            <input className={`${fieldClass} mt-2`} type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+          </label>
+          {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
+          <button type="button" className={`${primaryBtn} btn-block sm:w-auto`} onClick={() => void save()} disabled={busy || !email || !currentPassword}>
+            {busy ? t(app.locale, 'authWorking') : t(app.locale, 'profileSave')}
+          </button>
+        </div>
+      </section>
 
       <p className="profile-legal">
         <Link className="font-semibold underline decoration-line underline-offset-4" to="/legal/terms">{t(app.locale, 'terms')}</Link>
