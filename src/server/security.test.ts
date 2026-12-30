@@ -79,7 +79,7 @@ describe('transport and browser guards', () => {
     expect(configuredBody).toEqual({
       ok: true,
       llmConfigured: true,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
     expect(JSON.stringify(configuredBody)).not.toContain('secret')
     expect(configured.headers.get('strict-transport-security')).toBe(HSTS)
@@ -96,7 +96,7 @@ describe('transport and browser guards', () => {
     expect(await openRouter.json()).toEqual({
       ok: true,
       llmConfigured: true,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
 
     const disabled = await handleApi(
@@ -106,14 +106,14 @@ describe('transport and browser guards', () => {
     expect(await disabled.json()).toEqual({
       ok: true,
       llmConfigured: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
 
     const missing = await handleApi(new Request('http://lumen-academy.test/api/health'), { APP_ENV: 'production' })
     expect(await missing.json()).toEqual({
       ok: true,
       llmConfigured: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
 
     const checkout = await handleApi(
@@ -140,7 +140,7 @@ describe('transport and browser guards', () => {
     expect(await health.json()).toEqual({
       ok: true,
       llmConfigured: true,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
 
     const preflight = await worker.fetch(
