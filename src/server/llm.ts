@@ -34,8 +34,8 @@ export function selectGenerationModels(
 ): { primary: string; fallback?: string; tier: ModelTier } {
   const standard = standardLlmModel(env)
   const pro = proLlmModel(env)
-  if (plan === 'pro' && pro && pro !== standard) {
-    return { primary: pro, fallback: standard, tier: 'pro' }
+  if (plan === 'pro') {
+    return { primary: pro ?? '', tier: 'pro' }
   }
   return { primary: standard, tier: 'standard' }
 }
@@ -619,25 +619,8 @@ export async function completeWithLlm(
   let errorDetail: string | undefined
   const primary = await completeSource(env, fetchImpl, key, input, selection.primary, runtime, undefined, (detail) => { errorDetail = detail })
 
-  if (selection.fallback && primary.drafts.some((draft) => !draft)) {
-    // Preserve successful Pro chunks and retry only the missing chunks on the standard model.
-    let fallbackErrorDetail: string | undefined
-    const fallback = await completeSource(
-      env,
-      fetchImpl,
-      key,
-      input,
-      selection.fallback,
-      runtime,
-      primary.drafts,
-      (detail) => { fallbackErrorDetail = detail },
-    )
-    if (fallback.draft) {
-      return { draft: fallback.draft, modelTier: 'standard' }
-    }
-    errorDetail = fallbackErrorDetail ?? errorDetail
-  }
-
+  // Never downgrade a Pro request to the standard model. A failed Pro
+  // generation remains a failure so the app cannot silently consume Flash.
   if (primary.draft) return { draft: primary.draft, modelTier: selection.tier }
   return { draft: null, modelTier: selection.tier, errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
 }
