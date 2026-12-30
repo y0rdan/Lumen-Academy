@@ -106,7 +106,7 @@ describe('generation prompt', () => {
 
   it('keeps the system prompt far shorter than the old repeated version', () => {
     expect(SYSTEM_PROMPT.length).toBeLessThan(4_000)
-    expect(SYSTEM_PROMPT).toContain('certification instructor')
+    expect(SYSTEM_PROMPT).toContain('certification educator')
     expect(SYSTEM_PROMPT).toContain('focused sections')
     expect(SYSTEM_PROMPT).toContain('exam')
   })
