@@ -62,7 +62,9 @@ Return a substantial, structured teaching guide, not a paraphrase or brief summa
 
 QUALITY AND LANGUAGE
 Accuracy takes priority over quantity and length. Do not guess. Write every generated field in the requested language. Return valid JSON only, matching the application's schema; no Markdown, comments, or text outside JSON. Ensure correctIndex is a JSON integer and the four choices contain exactly one correct answer.
-`.trim()export interface ChunkAsk {
+`.trim()
+
+export interface ChunkAsk {
   cardsMin: number
   cardsMax: number
   questionsMin: number
