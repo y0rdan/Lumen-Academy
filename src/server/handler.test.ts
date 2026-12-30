@@ -223,6 +223,39 @@ describe('generate API', () => {
     expect(await response.json()).toMatchObject({ ok: false, error: 'disabled' })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
+
+  it('continues AI generation when the D1 generation cache is unavailable', async () => {
+    class BrokenCacheStore extends MemoryStore {
+      override async getGenerationCache(): Promise<string | null> {
+        throw new Error('D1_ERROR: no such table: generation_cache')
+      }
+      override async putGenerationCache(): Promise<void> {
+        throw new Error('D1_ERROR: database temporarily unavailable')
+      }
+    }
+    const fetchImpl = vi.fn(async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+        title: 'Cells',
+        description: 'Generated without cache',
+        cards: [
+          { front: 'One', back: 'First answer', explanation: 'From the source.' },
+          { front: 'Two', back: 'Second answer', explanation: 'From the source.' },
+          { front: 'Three', back: 'Third answer', explanation: 'From the source.' },
+        ],
+      }) } }] }), { status: 200 }),
+    )
+    const logs: string[] = []
+    const response = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, {
+      fetchImpl,
+      store: new BrokenCacheStore(),
+      log: (message) => logs.push(message),
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ fallback: false, title: 'Synapses' })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(logs.some((message) => message.includes('cache read failed'))).toBe(true)
+    expect(logs.some((message) => message.includes('cache write failed'))).toBe(true)
+  })
 })
 
 async function stripeHeader(secret: string, body: string, timestamp: number): Promise<string> {
