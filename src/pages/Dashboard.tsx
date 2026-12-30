@@ -197,7 +197,7 @@ export function Dashboard() {
           </section>
 
         <section className="dashboard-panel">
-          <article className="rounded-3xl border border-line bg-card p-4">
+          <article className="dashboard-qod">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t(app.locale, 'questionOfDay')}</p>
             {questionOfDay ? (
               <div className="mt-3">
