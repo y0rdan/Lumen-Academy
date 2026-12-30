@@ -9,17 +9,13 @@ afterEach(() => {
 })
 
 describe('generateDeck client fallbacks', () => {
-  it('returns an offline flag when the API rate-limits the request', async () => {
+  it('returns a rate-limit error when the API rate-limits the request', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify({ ok: false, error: 'rate_limited' }), { status: 429 })),
     )
     const result = await generateDeck(input)
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.fallback).toBe(true)
-    expect(result.offlineFallback).toBe(true)
-    expect(result.cards.length).toBeGreaterThanOrEqual(3)
+    expect(result).toMatchObject({ ok: false, error: 'rate_limited' })
   })
 
   it('returns an offline flag when the network request fails', async () => {
