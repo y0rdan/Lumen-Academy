@@ -226,7 +226,8 @@ describe('OpenRouter request and retries', () => {
       { text, language: 'en', title: 'Long' },
       { plan: 'pro', sleep: async () => undefined, random: () => 0 },
     )
-    expect(result.draft).toBeNull()
+    expect(result.draft).not.toBeNull()
+    expect(result.draft?.cards.length).toBeGreaterThanOrEqual(3)
     expect(models.filter((model) => model === 'pro-model').length).toBeGreaterThan(0)
     expect(models.every((model) => model === 'pro-model')).toBe(true)
   })
