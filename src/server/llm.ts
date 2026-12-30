@@ -123,7 +123,7 @@ Write every generated field in ${languageName}.
 ${certPromptBlock(cert, language)}
 ${deckNamePromptBlock(deckName, language)}
 
-Write ${ask.cardsMin}-${ask.cardsMax} flashcards and ${ask.questionsMin}-${ask.questionsMax} exam questions if the source supports them. ${lengthHint} Also return studyGuide as JSON with a concise summary and 4–8 useful sections. Each section must include a title, 2–5 substantive takeaways, up to 6 key terms with definitions, relevant formulas, and practical exam tips. Expand beyond the submitted notes with accurate prerequisite, architecture, implementation, operations, security, troubleshooting, and scenario knowledge where relevant. Do not claim external research or citations.
+Write ${ask.cardsMin}-${ask.cardsMax} flashcards and ${ask.questionsMin}-${ask.questionsMax} exam questions if the source supports them. ${lengthHint} Keep flashcard and exam-question facts grounded in the submitted notes and supplied official domain metadata. Also return studyGuide as JSON with a concise summary and 4–8 useful sections. Each section must include a title, 2–5 substantive takeaways, up to 6 key terms with definitions, relevant formulas, and practical exam tips. For the study guide only, expand beyond the submitted notes with accurate prerequisite, architecture, implementation, operations, security, troubleshooting, and scenario knowledge where relevant. Do not claim external research or citations.
 
 Source:
 <user_source>
