@@ -264,9 +264,6 @@ export function Layout() {
               <Logo />
               <span className="wordmark text-lg">Lumen</span>
             </NavLink>
-            <p id={titleId} className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
-              {t(app.locale, pageKey(location.pathname))}
-            </p>
           </div>
         </header>
 
@@ -368,6 +365,9 @@ export function Layout() {
         ) : null}
 
         <main id="main" className="mobile-page-content page-wide mx-auto min-w-0 max-w-7xl px-4 pt-5 lg:pt-8">
+          <h1 id={titleId} className="mb-6 text-center text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            {t(app.locale, pageKey(location.pathname))}
+          </h1>
           {app.notice ? (
             <p className="banner banner-ok mb-4" role="status">
               {app.notice.startsWith('partial:')
