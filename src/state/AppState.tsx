@@ -94,7 +94,8 @@ function applyBrowserLanguage(snapshot: Snapshot): Snapshot {
   }
 
   const browserLanguages = [...(navigator.languages ?? []), navigator.language].filter(Boolean)
-  const locale: Locale = browserLanguages.some((language) => /^es(?:[-_]|$)/i.test(language)) ? 'es' : 'en'
+  const preferredLanguage = browserLanguages.find((language) => /^(?:es|en)(?:[-_]|$)/i.test(language))
+  const locale: Locale = preferredLanguage && /^es(?:[-_]|$)/i.test(preferredLanguage) ? 'es' : 'en'
   return snapshot.settings.language === locale
     ? snapshot
     : { ...snapshot, settings: { ...snapshot.settings, language: locale } }
