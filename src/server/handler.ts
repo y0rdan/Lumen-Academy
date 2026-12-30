@@ -272,6 +272,10 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
         quotaExceeded = true
       }
     }
+    if (quotaExceeded) {
+      if (guestReserved && guestKey) await store.releaseRate(guestKey, DAY_MS, now)
+      return json({ ok: false, error: 'quota' }, 429)
+    }
     let modelTier: 'pro' | 'standard' = 'standard'
     let generationErrorDetail: string | undefined
     const releaseGuest = async () => {
