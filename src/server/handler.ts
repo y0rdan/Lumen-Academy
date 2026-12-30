@@ -304,7 +304,13 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
                 plan,
                 model: selection.primary,
               })
-              const cached = readCachedDraft(await store.getGenerationCache(cacheKey))
+              // Cache is an optimization, never a dependency of AI generation.
+              let cached: LlmDraft | null = null
+              try {
+                cached = readCachedDraft(await store.getGenerationCache(cacheKey))
+              } catch (error) {
+                deps.log?.(`Generation cache read failed; continuing without cache: ${error instanceof Error ? error.message : String(error)}`)
+              }
               if (cached) {
                 modelTier = selection.tier
                 return cached
@@ -313,7 +319,11 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
               modelTier = completed.modelTier
               generationErrorDetail = completed.errorDetail
               if (completed.draft) {
-                await store.putGenerationCache(cacheKey, JSON.stringify(completed.draft), new Date(now).toISOString())
+                try {
+                  await store.putGenerationCache(cacheKey, JSON.stringify(completed.draft), new Date(now).toISOString())
+                } catch (error) {
+                  deps.log?.(`Generation cache write failed; returning generated deck: ${error instanceof Error ? error.message : String(error)}`)
+                }
               }
               return completed.draft
             }
