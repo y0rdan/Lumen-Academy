@@ -6,8 +6,8 @@ import { buildStudyPack, mergeExamQuestions, readModelExtras } from '../lib/stud
 import type { Locale } from '../types'
 import type { ApiEnv } from './guards'
 
-export const CALL_TIMEOUT_MS = 70_000
-export const TOTAL_BUDGET_MS = 140_000
+export const CALL_TIMEOUT_MS = 100_000
+export const TOTAL_BUDGET_MS = 240_000
 export const GENERATION_PROMPT_VERSION = 'lumen-gen-v3'
 const OUTPUT_TOKENS = MAX_OUTPUT_TOKENS
 const MIN_RETRY_MS = 400
@@ -366,16 +366,22 @@ async function callOnce(
       ...(!draft ? { errorDetail: `Provider returned an unreadable response (HTTP ${response.status}).` } : {}),
     }
   } catch (error) {
-    console.error(
-      'LLM request failed after ms',
-      Date.now() - started,
-      String(error),
-    )
+    const timedOut = error instanceof Error && error.name === 'AbortError'
+    console.error('LLM request failed', {
+      model,
+      elapsedMs: Date.now() - started,
+      timeoutMs,
+      timedOut,
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      error: String(error),
+    })
 
     return {
       status: 0,
       draft: null,
-      errorDetail: 'Network request failed or timed out while contacting the AI provider.',
+      errorDetail: timedOut
+        ? 'The AI provider did not respond within the request time limit. Try again.'
+        : 'The connection to the AI provider failed. Try again shortly.',
     }
   } finally {
     clearTimeout(timer)
@@ -510,21 +516,26 @@ async function runChunks(
 ): Promise<Array<LlmDraft | null>> {
   const ask = chunkAsk(chunks.length, fewer)
   const drafts: Array<LlmDraft | null> = chunks.map(() => null)
-  const completed = await Promise.all(
-    indexes.map(async (index) => {
-      const draft = await completeChunk(
-        env,
-        fetchImpl,
-        key,
-        { ...input, text: chunks[index] ?? '', ask },
-        model,
-        runtime,
-        onFailure,
-      )
-      return { index, draft }
-    }),
-  )
-  for (const item of completed) drafts[item.index] = item.draft
+  // Bound concurrent upstream requests to avoid saturating the single
+  // Grok 4.3 provider currently exposed through OpenRouter.
+  for (let batchStart = 0; batchStart < indexes.length; batchStart += 2) {
+    const batch = indexes.slice(batchStart, batchStart + 2)
+    const completed = await Promise.all(
+      batch.map(async (index) => {
+        const draft = await completeChunk(
+          env,
+          fetchImpl,
+          key,
+          { ...input, text: chunks[index] ?? '', ask },
+          model,
+          runtime,
+          onFailure,
+        )
+        return { index, draft }
+      }),
+    )
+    for (const item of completed) drafts[item.index] = item.draft
+  }
   return drafts
 }
 
