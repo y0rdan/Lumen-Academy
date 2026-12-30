@@ -196,7 +196,7 @@ describe('OpenRouter request and retries', () => {
     expect(retryDelayMs(1, () => 0)).toBe(500)
   })
 
-  it('retries only the chunks that failed on the Pro model', async () => {
+  it('never retries failed Pro chunks on the standard model', async () => {
     const models: string[] = []
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const payload = JSON.parse(String(init?.body)) as { model?: string; messages?: Array<{ content?: string }> }
@@ -225,9 +225,8 @@ describe('OpenRouter request and retries', () => {
       { text, language: 'en', title: 'Long' },
       { plan: 'pro', sleep: async () => undefined, random: () => 0 },
     )
-    expect(result.draft?.cards.length).toBeGreaterThanOrEqual(3)
+    expect(result.draft).toBeNull()
     expect(models.filter((model) => model === 'pro-model').length).toBeGreaterThan(0)
-    expect(models.filter((model) => model === 'std-model').length).toBeGreaterThan(0)
-    expect(models.filter((model) => model === 'std-model').length).toBeLessThan(models.filter((model) => model === 'pro-model').length)
+    expect(models.every((model) => model === 'pro-model')).toBe(true)
   })
 })
