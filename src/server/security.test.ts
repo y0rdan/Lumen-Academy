@@ -305,7 +305,18 @@ describe('accounts', () => {
 describe('guest model quota', () => {
   it('allows three signed-out model generations per day and then asks for sign-in', async () => {
     const store = new MemoryStore()
-    const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }))
+    const fetchImpl = vi.fn(async () =>
+      new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({
+          title: 'Synapses',
+          cards: [
+            { front: 'Synapse', back: 'A junction between neurons.', explanation: 'From the source.' },
+            { front: 'Myelin', back: 'An insulating sheath around some axons.', explanation: 'From the source.' },
+            { front: 'Plasticity', back: 'The ability of a circuit to change with practice.', explanation: 'From the source.' },
+          ],
+        }) } }],
+      }), { status: 200 }),
+    )
     const call = () =>
       handleApi(
         new Request('http://lumen-academy.test/api/generate', {
