@@ -11,14 +11,12 @@ const notesRequest = () =>
   })
 
 describe('generate API', () => {
-  it('uses the local extractor when no model key is configured', async () => {
+  it('requires a configured remote model instead of using the local extractor', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(notesRequest(), {}, { fetchImpl })
-    const body = (await response.json()) as { ok: boolean; fallback: boolean; cards: unknown[] }
-    expect(response.status).toBe(200)
-    expect(body.ok).toBe(true)
-    expect(body.fallback).toBe(true)
-    expect(body.cards.length).toBeGreaterThanOrEqual(4)
+    const body = (await response.json()) as { ok: boolean; error?: string }
+    expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
