@@ -174,7 +174,7 @@ describe('generate API', () => {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), title: 'Long' }),
       }),
-      { LLM_API_KEY: 'test-key' },
+      { LLM_API_KEY: 'test-key', LLM_MODEL_PRO: 'test-pro-model' },
       { fetchImpl, resolvePlan: async () => 'pro' },
     )
     expect(response.status).toBe(200)
