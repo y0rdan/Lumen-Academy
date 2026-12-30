@@ -414,19 +414,47 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   const sourceLabel = sourceType === 'pdf' ? 'PDF' : sourceType === 'txt' ? 'TXT' : ''
 
   const fromModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
+    const localFallback = (): GenerateResult => {
+      const local = generateFromText(text, {
+        language,
+        title: requestedTitle || titleHint,
+        cert: requestedCert,
+      })
+      if (!local.ok) {
+        return { ok: false, error: 'ai_failed', detail: 'The AI provider failed and the local fallback could not build a usable study pack.' }
+      }
+      return withPack(
+        {
+          ok: true,
+          demo: false,
+          fallback: true,
+          truncated,
+          title: local.title,
+          description: describe(sourceType, local.cards.length, language),
+          cards: local.cards.slice(0, MAX_CARDS),
+          sourceLabel: label,
+          language,
+          sourceType,
+        },
+        text,
+        undefined,
+        requestedCert,
+      )
+    }
+
     let model: LlmDraft | null = null
     try {
       model = tools.completeWithLlm
         ? await tools.completeWithLlm({ text, language, title: requestedTitle || titleHint, cert: requestedCert })
         : null
     } catch (error) {
-      console.error('AI generation failed:', error)
-      return { ok: false, error: 'ai_failed', detail: 'The AI provider request failed. Check the Cloudflare Worker logs for the provider response.' }
+      console.error('AI generation failed; using local fallback:', error)
+      return localFallback()
     }
 
     if (!model || !Array.isArray(model.cards) || model.cards.length < MIN_CARDS) {
-      console.error('AI returned no usable cards:', model && Array.isArray(model.cards) ? model.cards.length : 'no result')
-      return { ok: false, error: 'ai_failed', detail: 'The AI provider returned no usable generation. Check the Cloudflare Worker logs for the provider status and message.' }
+      console.error('AI returned no usable cards; using local fallback:', model && Array.isArray(model.cards) ? model.cards.length : 'no result')
+      return localFallback()
     }
 
     return withPack(
