@@ -39,28 +39,20 @@ describe('generation quotas', () => {
   it('lets only one of two parallel requests take the last monthly slot', async () => {
     const store = new MemoryStore()
     const now = Date.UTC(2026, 11, 15)
-    const fetchImpl = okModel()
-    const first = await handleApi(notesRequest(), { LLM_API_KEY: 'k' }, { fetchImpl, store, now: () => now, llmRuntime: { sleep: async () => undefined } })
-    const firstBody = (await first.json()) as { fallback: boolean; quotaExceeded?: boolean }
-    expect(firstBody.fallback).toBe(false)
+    const first = await handleApi(notesRequest(), { LLM_API_KEY: 'k' }, { fetchImpl: okModel(), store, now: () => now, llmRuntime: { sleep: async () => undefined } })
+    expect(((await first.json()) as { fallback: boolean }).fallback).toBe(false)
     const ipHash = store.usage[0]?.ipHash ?? null
     expect(ipHash).toBeTruthy()
     while (store.usage.length < FREE_MONTHLY_GENERATIONS - 1) {
-      store.usage.push({
-        id: `fill-${store.usage.length}`,
-        userId: null,
-        ipHash,
-        createdAt: new Date(now).toISOString(),
-      })
+      store.usage.push({ id: `fill-${store.usage.length}`, userId: null, ipHash, createdAt: new Date(now).toISOString() })
     }
-
     const [a, b] = await Promise.all([
       handleApi(notesRequest(), { LLM_API_KEY: 'k' }, { fetchImpl: okModel(), store, now: () => now, llmRuntime: { sleep: async () => undefined } }),
       handleApi(notesRequest(), { LLM_API_KEY: 'k' }, { fetchImpl: okModel(), store, now: () => now, llmRuntime: { sleep: async () => undefined } }),
     ])
-    const bodies = [(await a.json()) as { quotaExceeded?: boolean; fallback: boolean }, (await b.json()) as { quotaExceeded?: boolean; fallback: boolean }]
-    expect(bodies.filter((body) => body.quotaExceeded).length).toBe(1)
-    expect(bodies.filter((body) => !body.quotaExceeded && !body.fallback).length).toBe(1)
+    const bodies = [(await a.json()) as { ok: boolean; error?: string }, (await b.json()) as { ok: boolean; error?: string }]
+    expect(bodies.filter((body) => body.error === 'quota').length).toBe(1)
+    expect(bodies.filter((body) => body.ok).length).toBe(1)
   })
 
   it('releases a monthly reservation when remote AI fails', async () => {
