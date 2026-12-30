@@ -159,7 +159,7 @@ export function Dashboard() {
           <h1 className="display mt-1 text-3xl sm:text-4xl">{greetingName}</h1>
         </section>
 
-        <section className="dashboard-metrics" aria-label={t(app.locale, 'readinessTitle')}>
+        <section className="dashboard-metrics dashboard-panel" aria-label={t(app.locale, 'readinessTitle')}>
           <ArcMetric
             label={t(app.locale, 'readinessOverall')}
             value={overallReadiness}
@@ -180,7 +180,23 @@ export function Dashboard() {
           />
         </section>
 
-        <section>
+        <section className="dashboard-panel">
+            <div className="mb-2 flex items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'studyModes')}</h2>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <Link to="/review" className="dashboard-mode"><ModeIcon name="cards" /><strong>{t(app.locale, 'navFlashcards')}</strong></Link>
+              <Link to="/exam" className="dashboard-mode"><ModeIcon name="exam" /><strong>{t(app.locale, 'navExam')}</strong></Link>
+              <Link to="/guide" className="dashboard-mode"><ModeIcon name="guide" /><strong>{t(app.locale, 'navGuide')}</strong></Link>
+              <Link to="/drills" className="dashboard-mode"><ModeIcon name="drills" /><strong>{t(app.locale, 'navDrills')}</strong></Link>
+              <Link to="/readiness" className="dashboard-mode"><ModeIcon name="readiness" /><strong>{t(app.locale, 'navReadiness')}</strong></Link>
+              <Link to="/create" className="dashboard-mode"><ModeIcon name="create" /><strong>{t(app.locale, 'buildOwn')}</strong></Link>
+            </div>
+          </section>
+
+        <section className="dashboard-panel">
           <article className="rounded-3xl border border-line bg-card p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t(app.locale, 'questionOfDay')}</p>
             {questionOfDay ? (
@@ -219,23 +235,7 @@ export function Dashboard() {
           </article>
         </section>
 
-        <section>
-            <div className="mb-2 flex items-end justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'studyModes')}</h2>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <Link to="/review" className="dashboard-mode"><ModeIcon name="cards" /><strong>{t(app.locale, 'navFlashcards')}</strong></Link>
-              <Link to="/exam" className="dashboard-mode"><ModeIcon name="exam" /><strong>{t(app.locale, 'navExam')}</strong></Link>
-              <Link to="/guide" className="dashboard-mode"><ModeIcon name="guide" /><strong>{t(app.locale, 'navGuide')}</strong></Link>
-              <Link to="/drills" className="dashboard-mode"><ModeIcon name="drills" /><strong>{t(app.locale, 'navDrills')}</strong></Link>
-              <Link to="/readiness" className="dashboard-mode"><ModeIcon name="readiness" /><strong>{t(app.locale, 'navReadiness')}</strong></Link>
-              <Link to="/create" className="dashboard-mode"><ModeIcon name="create" /><strong>{t(app.locale, 'buildOwn')}</strong></Link>
-            </div>
-          </section>
-
-        <section>
+        <section className="dashboard-panel">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'yourDecks')}</h2>
@@ -274,7 +274,7 @@ export function Dashboard() {
             )}
         </section>
 
-        <section>
+        <section className="dashboard-panel">
           <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'featuresTitle')}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {landingFeatures.map((feature) => (
