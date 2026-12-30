@@ -18,17 +18,13 @@ describe('generateDeck client fallbacks', () => {
     expect(result).toMatchObject({ ok: false, error: 'rate_limited' })
   })
 
-  it('returns an offline flag when the network request fails', async () => {
+  it('returns an AI failure when the network request fails', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
-        throw new Error('offline')
-      }),
+      vi.fn(async () => { throw new Error('offline') }),
     )
     const result = await generateDeck(input)
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.offlineFallback).toBe(true)
+    expect(result).toMatchObject({ ok: false, error: 'ai_failed' })
   })
 
   it('keeps a quotaExceeded payload from the API so the UI can show it', async () => {
