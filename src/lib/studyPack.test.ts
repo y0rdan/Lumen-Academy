@@ -133,8 +133,8 @@ describe('local study guide and exam extractor', () => {
       examQuestions: [
         {
           prompt: 'Where does the Krebs cycle run?',
-          choices: ['Matrix', 'Nucleus', 'Cytosol only', 'Cell wall'],
-          correctIndex: 0,
+          choices: ['Nucleus', 'Cytosol only', 'Matrix', 'Cell wall'],
+          correctIndex: 2,
           explanation: 'It runs in the matrix.',
           topic: 'Krebs cycle',
         },
@@ -144,6 +144,7 @@ describe('local study guide and exam extractor', () => {
         sections: [{ title: 'Krebs cycle', takeaways: ['It oxidizes acetyl-CoA.'], terms: [{ term: 'Acetyl-CoA', definition: 'Fuel for the cycle.' }], formulas: [], examTips: [] }],
       },
     })
+    expect(second.examQuestions[0]?.choices.find((choice) => choice.id === second.examQuestions[0]?.correctChoiceId)?.text).toBe('Matrix')
     const questions = mergeExamQuestions([first.examQuestions, second.examQuestions])
     const guide = mergeStudyGuides([first.studyGuide, second.studyGuide])
     expect(questions.map((question) => question.topic)).toEqual(['Glycolysis', 'Krebs cycle'])
