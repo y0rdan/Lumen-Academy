@@ -1,3 +1,4 @@
+import { parseDraft } from './llm'
 import { describe, expect, it, vi } from 'vitest'
 import { SAMPLE_NOTES_EN } from '../data/samples'
 import {
@@ -228,5 +229,22 @@ describe('OpenRouter request and retries', () => {
     expect(result.draft).toBeNull()
     expect(models.filter((model) => model === 'pro-model').length).toBeGreaterThan(0)
     expect(models.every((model) => model === 'pro-model')).toBe(true)
+  })
+})
+
+describe('model response compatibility', () => {
+  it('accepts the flashcards field as an alias for cards', () => {
+    const draft = parseDraft(JSON.stringify({
+      title: 'Security Fundamentals',
+      flashcards: [
+        { front: 'What is the CIA triad?', back: 'Confidentiality, integrity, and availability.' },
+        { front: 'What is phishing?', back: 'A deceptive attempt to obtain sensitive information.' },
+        { front: 'What does least privilege mean?', back: 'Grant only the access required to perform a task.' },
+      ],
+      examQuestions: [],
+      studyGuide: { summary: 'Core security concepts.', sections: [] },
+    }), 'Security Fundamentals')
+    expect(draft?.cards).toHaveLength(3)
+    expect(draft?.cards[0]?.front).toBe('What is the CIA triad?')
   })
 })
