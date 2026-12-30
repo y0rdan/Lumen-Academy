@@ -673,12 +673,28 @@ export async function completeWithLlm(
   let errorDetail: string | undefined
   const primary = await completeSource(env, fetchImpl, key, input, selection.primary, runtime, undefined, (detail) => { errorDetail = detail })
 
-  if (primary.draft && primary.drafts.every((draft) => draft)) {
+  if (primary.draft) {
     return { draft: primary.draft, modelTier: selection.tier }
   }
 
-  if (primary.draft) {
-    return { draft: primary.draft, modelTier: selection.tier }
+  // Pro generations have a configured standard-model fallback. Use it when
+  // the primary model fails instead of abandoning the request after one model.
+  if (selection.fallback) {
+    let fallbackErrorDetail: string | undefined
+    const fallback = await completeSource(
+      env,
+      fetchImpl,
+      key,
+      input,
+      selection.fallback,
+      runtime,
+      undefined,
+      (detail) => { fallbackErrorDetail = detail },
+    )
+    if (fallback.draft) {
+      return { draft: fallback.draft, modelTier: 'standard' }
+    }
+    errorDetail = fallbackErrorDetail ?? errorDetail
   }
 
   return { draft: null, modelTier: 'standard', errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
