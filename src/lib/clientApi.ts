@@ -1,8 +1,32 @@
 import type { Locale, Plan } from '../types'
 import type { TranscriptResult } from './youtubeTranscript'
 import { apiFetch } from './apiClient'
-import type { GenerateFailure, GenerateInput, GenerateResult } from './generate'
+import { generateFromText, type GenerateFailure, type GenerateInput, type GenerateResult } from './generate'
 import { inputCap, type PriceId } from './pricing'
+
+function offlineFallback(input: GenerateInput, text: string): GenerateResult {
+  const local = generateFromText(text, {
+    language: input.language,
+    title: input.title,
+    cert: input.cert,
+  })
+  if (!local.ok) return local
+  return {
+    ok: true,
+    demo: false,
+    fallback: true,
+    offlineFallback: true,
+    truncated: false,
+    title: local.title,
+    description: 'Generated locally because the AI service was unavailable.',
+    cards: local.cards,
+    sourceLabel: input.sourceType === 'pdf' ? 'PDF' : input.sourceType === 'txt' ? 'TXT' : '',
+    language: input.language,
+    sourceType: input.sourceType,
+    examQuestions: local.examQuestions,
+    studyGuide: local.studyGuide,
+  }
+}
 
 export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): Promise<GenerateResult> {
   const text = typeof input.text === 'string' ? input.text : ''
