@@ -303,7 +303,7 @@ describe('accounts', () => {
 })
 
 describe('guest model quota', () => {
-  it('allows three signed-out model generations per day and then asks for sign-in', async () => {
+  it('allows three successful remote model generations per day and then asks for sign-in', async () => {
     const store = new MemoryStore()
     const fetchImpl = vi.fn(async () =>
       new Response(JSON.stringify({
