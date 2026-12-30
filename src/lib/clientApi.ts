@@ -44,9 +44,7 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
         return { ok: false, error: 'sign_in_required' }
       }
     }
-    if (response.status === 429) {
-      return { ok: false, error: 'rate_limited' }
-    }
+    if (response.status === 429) return offlineFallback(input, text)
     if (response.status === 413 || response.status === 503) {
       const data = (await response.json().catch(() => null)) as GenerateFailure | null
       if (data?.ok === false && (data.error === 'too_long' || data.error === 'disabled')) return data
@@ -57,7 +55,7 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
     if (!data || typeof data !== 'object' || !('ok' in data)) throw new Error('bad payload')
     return data
   } catch {
-    return { ok: false, error: 'ai_failed' }
+    return offlineFallback(input, text)
   }
 }
 
