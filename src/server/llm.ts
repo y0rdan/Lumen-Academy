@@ -619,13 +619,8 @@ export async function completeWithLlm(
   let errorDetail: string | undefined
   const primary = await completeSource(env, fetchImpl, key, input, selection.primary, runtime, undefined, (detail) => { errorDetail = detail })
 
-  if (primary.draft) {
-    return { draft: primary.draft, modelTier: selection.tier }
-  }
-
-  // Pro generations have a configured standard-model fallback. Use it when
-  // the primary model fails instead of abandoning the request after one model.
-  if (selection.fallback) {
+  if (selection.fallback && primary.drafts.some((draft) => !draft)) {
+    // Preserve successful Pro chunks and retry only the missing chunks on the standard model.
     let fallbackErrorDetail: string | undefined
     const fallback = await completeSource(
       env,
@@ -634,7 +629,7 @@ export async function completeWithLlm(
       input,
       selection.fallback,
       runtime,
-      undefined,
+      primary.drafts,
       (detail) => { fallbackErrorDetail = detail },
     )
     if (fallback.draft) {
@@ -643,7 +638,8 @@ export async function completeWithLlm(
     errorDetail = fallbackErrorDetail ?? errorDetail
   }
 
-  return { draft: null, modelTier: 'standard', errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
+  if (primary.draft) return { draft: primary.draft, modelTier: selection.tier }
+  return { draft: null, modelTier: selection.tier, errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
 }
 
 export async function generationCacheKey(input: {
