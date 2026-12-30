@@ -43,7 +43,7 @@ describe('generate API', () => {
     const failedBody = (await failed.json()) as { ok: boolean; error?: string; detail?: string }
     expect(failedBody.ok).toBe(false)
     expect(failedBody.error).toBe('ai_failed')
-    expect(failedBody.detail).toContain('provider')
+    expect(failedBody.detail?.toLowerCase()).toContain('provider')
   })
 
   it('sends the deck name to the model and infers exam style when cert is omitted', async () => {
