@@ -303,6 +303,7 @@ async function callOnce(
     ask?: ChunkAsk
   },
   dropFormat: boolean,
+  dropReasoning: boolean,
   timeoutMs: number,
   model: string,
 ): Promise<LlmCallResult> {
@@ -333,7 +334,7 @@ async function callOnce(
     body.response_format = { type: 'json_object' }
   }
 
-  if (url.includes('openrouter.ai')) {
+  if (url.includes('openrouter.ai') && !dropReasoning) {
     body.reasoning = { effort: 'none' }
   }
 
@@ -454,6 +455,7 @@ export async function completeChunk(
   const random = runtime.random ?? Math.random
   const deadline = runtime.deadline ?? now() + TOTAL_BUDGET_MS
   let dropFormat = false
+  let dropReasoning = false
   let fewer = false
   const baseAsk = input.ask ?? chunkAsk(1)
 
@@ -486,38 +488,39 @@ export async function completeChunk(
       key,
       { ...input, ask },
       dropFormat,
+      dropReasoning,
       Math.min(CALL_TIMEOUT_MS, Math.max(MIN_RETRY_MS, deadline - now())),
       model,
     )
 
     if (result.errorDetail) onFailure?.(result.errorDetail)
-    if (result.draft) {
+
+    if (result.draft && result.finishReason !== 'length') {
       return result.draft
     }
 
     if (result.finishReason === 'length') {
       fewer = true
-      continue
+      if (result.draft && attempt === 2) return result.draft
+    } else if (result.draft) {
+      return result.draft
     }
 
-    if (
-      (result.status === 400 || result.status === 404) &&
-      !dropFormat
-    ) {
-      dropFormat = true
-      continue
-    }
-
-    if (
+    const retryable =
+      result.finishReason === 'length' ||
       result.status === 429 ||
       result.status >= 500 ||
       result.status === 0 ||
-      result.status === 200
-    ) {
-      continue
+      result.status === 200 ||
+      ((result.status === 400 || result.status === 404) && (!dropFormat || !dropReasoning))
+
+    if ((result.status === 400 || result.status === 404) && !dropFormat) {
+      dropFormat = true
+    } else if ((result.status === 400 || result.status === 404) && !dropReasoning) {
+      dropReasoning = true
     }
 
-    return null
+    if (!retryable) return null
   }
 
   return null
