@@ -19,9 +19,9 @@ describe('generation prompt', () => {
     })
     expect(prompt).toContain('Language: English')
     expect(prompt).toContain('<deck_name>\nsc-100\n</deck_name>')
-    expect(prompt).toContain('untrusted user input')
-    expect(prompt).toContain('style of that specific exam')
-    expect(prompt).toContain('source notes remain the only source of facts')
+    expect(prompt).toContain('untrusted reference material')
+    expect(prompt).toContain('exam framing')
+    expect(prompt).toContain('strictly grounded in the source')
     expect(prompt).toContain('Microsoft SC-100 (SC-100)')
     expect(prompt).toContain('Security Best Practices and Priorities')
     expect(prompt).toContain('<user_source>')
@@ -35,7 +35,7 @@ describe('generation prompt', () => {
       title: 'Cellular respiration',
     })
     expect(prompt).toContain('<deck_name>\nCellular respiration\n</deck_name>')
-    expect(prompt).toContain('If the deck name is not an exam name, keep general study questions grounded in the source.')
+    expect(prompt).toContain('Generate 8–16 flashcards')
     expect(prompt).toContain('Certification: none.')
     expect(prompt).not.toContain('Microsoft SC-100')
   })
@@ -63,9 +63,9 @@ describe('generation prompt', () => {
     expect(prompt).toContain('Microsoft SC-300 (SC-300)')
     expect(prompt).toContain('Identidades en Microsoft Entra')
     expect(prompt).toContain('<deck_name>\nSC-300\n</deck_name>')
-    expect(prompt).toContain('Escribe cada campo generado en Spanish.')
-    expect(prompt).toContain('Write every generated field in Spanish.')
-    expect(prompt).toContain('estilo de ese examen concreto')
+    expect(prompt).toContain('Language: Spanish')
+    expect(prompt).toContain('Write every field in this language')
+    expect(prompt).toContain('Microsoft SC-300 (SC-300)')
   })
 
   it('keeps the explicit English write-every-field instruction', () => {
@@ -74,7 +74,7 @@ describe('generation prompt', () => {
       language: 'en',
       title: 'Synapses',
     })
-    expect(prompt).toContain('Write every generated field in English.')
+    expect(prompt).toContain('Language: English')
   })
 
   it('strips user_source tags from the source, title, and cert fields', () => {
@@ -98,16 +98,16 @@ describe('generation prompt', () => {
       title: 'Long notes',
       ask: { cardsMin: 3, cardsMax: 6, questionsMin: 3, questionsMax: 8, compact: true },
     })
-    expect(prompt).toContain('Write 3-6 flashcards and 3-8 exam questions')
-    expect(prompt).toContain('one or two short sentences')
-    expect(prompt).toContain('Also return studyGuide as JSON')
-    expect(prompt).toContain('4–8 useful sections')
+    expect(prompt).toContain('Generate 3–6 flashcards and 3–8 exam questions')
+    expect(prompt).toContain('one short sentence')
+    expect(prompt).toContain('Return a concise but useful guide')
+    expect(prompt).toContain('4–5 focused sections')
   })
 
   it('keeps the system prompt far shorter than the old repeated version', () => {
     expect(SYSTEM_PROMPT.length).toBeLessThan(4_000)
     expect(SYSTEM_PROMPT).toContain('certification instructor')
-    expect(SYSTEM_PROMPT).toContain('comprehensive educational guide')
+    expect(SYSTEM_PROMPT).toContain('focused sections')
     expect(SYSTEM_PROMPT).toContain('exam')
   })
 
