@@ -435,7 +435,7 @@ describe('generation hardening', () => {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(16_000), title: 'Long' }),
       }),
-      { Open_router_API: 'router-key' },
+      { Open_router_API: 'router-key', LLM_MODEL_PRO: 'test-pro-model' },
       { fetchImpl, resolvePlan: async () => 'pro', store: new MemoryStore() },
     )
     expect(response.status).toBe(200)
