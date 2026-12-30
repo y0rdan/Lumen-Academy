@@ -167,16 +167,16 @@ describe('Pro model routing', () => {
     expect(sentModels(fetchImpl).at(-1)).toBe(STANDARD_MODEL)
   })
 
-  it('uses the local extractor when both the Pro model and the standard model fail', async () => {
+  it('returns an AI failure when both the Pro model and standard model fail', async () => {
     const store = new MemoryStore()
     const account = await signedInUser(store, 'pro-local@example.com')
     await store.updateUser(account.id, { plan: 'pro', planStatus: 'trialing' })
     const fetchImpl = vi.fn(async () => new Response('unavailable', { status: 503 }))
     const response = await handleApi(generateRequest(account.cookie), modelEnv, { fetchImpl, store })
-    const body = (await response.json()) as { ok: boolean; fallback: boolean; modelTier?: string; cards: unknown[] }
-    expect(body.ok).toBe(true)
-    expect(body.fallback).toBe(true)
-    expect(body.modelTier).toBe('standard')
-    expect(body.cards.length).toBeGreaterThanOrEqual(3)
+    const body = (await response.json()) as { ok: boolean; error?: string }
+    expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
+    expect(sentModels(fetchImpl).some((model) => model === PRO_MODEL)).toBe(true)
+    expect(sentModels(fetchImpl).some((model) => model === STANDARD_MODEL)).toBe(true)
   })
 })
