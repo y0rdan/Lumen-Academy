@@ -5,8 +5,8 @@ import { handleApi } from './handler'
 import { selectGenerationModels } from './llm'
 import { MemoryStore } from './store'
 
-const STANDARD_MODEL = 'deepseek/deepseek-v4.1-flash-1214'
-const PRO_MODEL = 'deepseek/deepseek-v4-pro-0813'
+const STANDARD_MODEL = 'x-ai/grok-4.3'
+const PRO_MODEL = 'x-ai/grok-4.7'
 
 const modelEnv = {
   LLM_API_KEY: 'test-key',
