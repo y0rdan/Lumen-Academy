@@ -177,7 +177,7 @@ function readCards(value: unknown): GeneratedCard[] | null {
   return cards.length >= 3 ? cards : null
 }
 
-function parseDraft(content: string, titleHint: string): LlmDraft | null {
+export function parseDraft(content: string, titleHint: string): LlmDraft | null {
   const start = content.indexOf('{')
   const end = content.lastIndexOf('}')
 
