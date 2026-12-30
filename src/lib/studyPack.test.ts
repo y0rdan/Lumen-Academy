@@ -53,16 +53,14 @@ describe('local study guide and exam extractor', () => {
     expect(noted.studyGuide.sections.some((section) => section.examTips.length > 0)).toBe(true)
   })
 
-  it('still builds an exam and guide when the model is missing or rate limited', async () => {
+  it('does not silently build a local pack when remote AI is unavailable', async () => {
     const result = await buildGeneration(
       { sourceType: 'notes', language: 'en', text: SAMPLE_NOTES_EN, title: 'Synapses' },
       { completeWithLlm: async () => null },
     )
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.fallback).toBe(true)
-    expect(result.examQuestions.length).toBeGreaterThanOrEqual(4)
-    expect(result.studyGuide.sections.length).toBeGreaterThan(0)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.error).toBe('ai_failed')
   })
 
   it('prefers model exam questions and guide, including a single call', async () => {
