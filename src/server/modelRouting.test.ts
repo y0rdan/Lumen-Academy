@@ -86,7 +86,6 @@ describe('Pro model routing', () => {
   it('selects the Pro model only for a verified Pro plan when LLM_MODEL_PRO is set', () => {
     expect(selectGenerationModels(modelEnv, 'pro')).toEqual({
       primary: PRO_MODEL,
-      fallback: STANDARD_MODEL,
       tier: 'pro',
     })
     expect(selectGenerationModels(modelEnv, 'free')).toEqual({
@@ -94,8 +93,8 @@ describe('Pro model routing', () => {
       tier: 'standard',
     })
     expect(selectGenerationModels({ LLM_MODEL: STANDARD_MODEL }, 'pro')).toEqual({
-      primary: STANDARD_MODEL,
-      tier: 'standard',
+      primary: '',
+      tier: 'pro',
     })
   })
 
@@ -147,27 +146,21 @@ describe('Pro model routing', () => {
     expect(sentModels(fetchImpl)).toEqual([STANDARD_MODEL])
   })
 
-  it('falls back to LLM_MODEL when the Pro model is rate-limited or returns an error', async () => {
+  it('does not fall back to LLM_MODEL when the Pro model is rate-limited or returns an error', async () => {
     const store = new MemoryStore()
     const account = await signedInUser(store, 'pro-fallback@example.com')
     await store.updateUser(account.id, { plan: 'pro', planStatus: 'active' })
-    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-      const payload = JSON.parse(String(init?.body)) as { model?: string }
-      if (payload.model === PRO_MODEL) return new Response('rate limited', { status: 429 })
-      return new Response(modelPayload(), { status: 200 })
-    })
+    const fetchImpl = vi.fn(async () => new Response('rate limited', { status: 429 }))
     const response = await handleApi(generateRequest(account.cookie), modelEnv, { fetchImpl, store })
-    const body = (await response.json()) as { ok: boolean; fallback: boolean; modelTier?: string; cards: unknown[] }
+    const body = (await response.json()) as { ok: boolean; error?: string }
     expect(response.status).toBe(200)
-    expect(body.ok).toBe(true)
-    expect(body.fallback).toBe(false)
-    expect(body.modelTier).toBe('standard')
-    expect(body.cards.length).toBeGreaterThanOrEqual(3)
-    expect(sentModels(fetchImpl).filter((model) => model === PRO_MODEL).length).toBeGreaterThan(0)
-    expect(sentModels(fetchImpl).at(-1)).toBe(STANDARD_MODEL)
+    expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
+    expect(sentModels(fetchImpl).length).toBeGreaterThan(0)
+    expect(sentModels(fetchImpl).every((model) => model === PRO_MODEL)).toBe(true)
   })
 
-  it('returns an AI failure when both the Pro model and standard model fail', async () => {
+  it('returns an AI failure without trying the standard model when Pro fails', async () => {
     const store = new MemoryStore()
     const account = await signedInUser(store, 'pro-local@example.com')
     await store.updateUser(account.id, { plan: 'pro', planStatus: 'trialing' })
@@ -177,6 +170,6 @@ describe('Pro model routing', () => {
     expect(body.ok).toBe(false)
     expect(body.error).toBe('ai_failed')
     expect(sentModels(fetchImpl).some((model) => model === PRO_MODEL)).toBe(true)
-    expect(sentModels(fetchImpl).some((model) => model === STANDARD_MODEL)).toBe(true)
+    expect(sentModels(fetchImpl).some((model) => model === STANDARD_MODEL)).toBe(false)
   })
 })
