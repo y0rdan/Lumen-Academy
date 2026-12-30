@@ -63,12 +63,13 @@ describe('generation quotas', () => {
     expect(bodies.filter((body) => !body.quotaExceeded && !body.fallback).length).toBe(1)
   })
 
-  it('does not keep a monthly reservation when the model falls back locally', async () => {
+  it('releases a monthly reservation when remote AI fails', async () => {
     const store = new MemoryStore()
     const junk = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'nope' } }] }), { status: 200 }))
     const response = await handleApi(notesRequest(), { LLM_API_KEY: 'k' }, { fetchImpl: junk, store, llmRuntime: { sleep: async () => undefined } })
-    const body = (await response.json()) as { fallback: boolean }
-    expect(body.fallback).toBe(true)
+    const body = (await response.json()) as { ok: boolean; error?: string }
+    expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
     expect(store.usage).toHaveLength(0)
   })
 
