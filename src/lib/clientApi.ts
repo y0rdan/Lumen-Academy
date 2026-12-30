@@ -1,32 +1,8 @@
 import type { Locale, Plan } from '../types'
 import type { TranscriptResult } from './youtubeTranscript'
 import { apiFetch } from './apiClient'
-import { generateFromText, type GenerateFailure, type GenerateInput, type GenerateResult } from './generate'
+import type { GenerateFailure, GenerateInput, GenerateResult } from './generate'
 import { inputCap, type PriceId } from './pricing'
-
-function offlineFallback(input: GenerateInput, text: string): GenerateResult {
-  const local = generateFromText(text, {
-    language: input.language,
-    title: input.title,
-    cert: input.cert,
-  })
-  if (!local.ok) return local
-  return {
-    ok: true,
-    demo: false,
-    fallback: true,
-    offlineFallback: true,
-    truncated: false,
-    title: local.title,
-    description: 'Generated locally because the AI service was unavailable.',
-    cards: local.cards,
-    sourceLabel: input.sourceType === 'pdf' ? 'PDF' : input.sourceType === 'txt' ? 'TXT' : '',
-    language: input.language,
-    sourceType: input.sourceType,
-    examQuestions: local.examQuestions,
-    studyGuide: local.studyGuide,
-  }
-}
 
 export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): Promise<GenerateResult> {
   const text = typeof input.text === 'string' ? input.text : ''
@@ -44,7 +20,7 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
         return { ok: false, error: 'sign_in_required' }
       }
     }
-    if (response.status === 429) return offlineFallback(input, text)
+    if (response.status === 429) return { ok: false, error: 'rate_limited' }
     if (response.status === 413 || response.status === 503) {
       const data = (await response.json().catch(() => null)) as GenerateFailure | null
       if (data?.ok === false && (data.error === 'too_long' || data.error === 'disabled')) return data
@@ -55,7 +31,7 @@ export async function generateDeck(input: GenerateInput, plan: Plan = 'free'): P
     if (!data || typeof data !== 'object' || !('ok' in data)) throw new Error('bad payload')
     return data
   } catch {
-    return offlineFallback(input, text)
+    return { ok: false, error: 'ai_failed' }
   }
 }
 
