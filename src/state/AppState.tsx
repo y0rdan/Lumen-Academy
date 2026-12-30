@@ -81,6 +81,25 @@ const emptyProgress: Progress = {
   masteredIds: [],
 }
 
+const LANGUAGE_PREFERENCE_KEY = 'lumen-academy.language-preference.v1'
+
+function applyBrowserLanguage(snapshot: Snapshot): Snapshot {
+  const preference = localStorage.getItem(LANGUAGE_PREFERENCE_KEY)
+  if (preference === 'manual') return snapshot
+
+  // Preserve an existing Spanish choice from before automatic detection was added.
+  if (snapshot.settings.language === 'es') {
+    localStorage.setItem(LANGUAGE_PREFERENCE_KEY, 'manual')
+    return snapshot
+  }
+
+  const browserLanguages = [...(navigator.languages ?? []), navigator.language].filter(Boolean)
+  const locale: Locale = browserLanguages.some((language) => /^es(?:[-_]|$)/i.test(language)) ? 'es' : 'en'
+  return snapshot.settings.language === locale
+    ? snapshot
+    : { ...snapshot, settings: { ...snapshot.settings, language: locale } }
+}
+
 function hydrate(snapshot: Snapshot): Snapshot {
   return {
     ...snapshot,
@@ -137,9 +156,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
           const repo = new AccountRepository()
           repo.setPlan(account.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(account.planStatus) ? 'pro' : 'free')
-          const loaded = hydrate(await repo.load())
+          const loaded = applyBrowserLanguage(hydrate(await repo.load()))
           loaded.settings.plan = account.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(account.planStatus) ? 'pro' : 'free'
           if (cancelled) return
+          await repo.saveSettings(loaded.settings)
           repoRef.current = repo
           snapshotRef.current = loaded
           setMode('account')
@@ -161,6 +181,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ])
         const loaded = hydrate(await repo.load())
         if (cancelled) return
+        await repo.saveSettings(loaded.settings)
         repoRef.current = repo
         snapshotRef.current = loaded
         setMode(storageMode)
@@ -189,6 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const repo = repoRef.current
     if (!current || !repo) return
     const next = { ...current, settings: { ...current.settings, language: locale } }
+    localStorage.setItem(LANGUAGE_PREFERENCE_KEY, 'manual')
     commit(next)
     void repo.saveSettings(next.settings)
   }
@@ -254,6 +276,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await apiSignOut()
     const { repo, mode: storageMode } = await createRepository()
     const loaded = hydrate(await repo.load())
+    await repo.saveSettings(loaded.settings)
     repoRef.current = repo
     setMode(storageMode)
     setSession(guestSession())
