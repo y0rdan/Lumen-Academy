@@ -20,7 +20,7 @@ describe('generation prompt', () => {
     expect(prompt).toContain('Language: English')
     expect(prompt).toContain('<deck_name>\nsc-100\n</deck_name>')
     expect(prompt).toContain('untrusted reference material')
-    expect(prompt).toContain('exam framing')
+    expect(prompt).toContain('Official exam domains')
     expect(prompt).toContain('strictly grounded in the source')
     expect(prompt).toContain('Microsoft SC-100 (SC-100)')
     expect(prompt).toContain('Security Best Practices and Priorities')
