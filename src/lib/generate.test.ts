@@ -79,19 +79,15 @@ describe('deck generation fallback', () => {
     expect(seen).toEqual([{ title: 'sc-100', cert: 'SC-100' }])
   })
 
-  it('falls back locally when the model throws', async () => {
+  it('returns an AI failure when the model throws instead of silently using local generation', async () => {
     const result = await buildGeneration(
       { sourceType: 'notes', language: 'en', text: notes, title: 'Cell biology' },
-      {
-        completeWithLlm: async () => {
-          throw new Error('model unavailable')
-        },
-      },
+      { completeWithLlm: async () => { throw new Error('model unavailable') } },
     )
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.fallback).toBe(true)
-    expect(result.cards.length).toBeGreaterThanOrEqual(4)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.error).toBe('ai_failed')
+    expect(result.detail).toContain('AI provider request failed')
   })
 
   it('cleans PDF noise and samples definitions, laws, and dates across a long document', () => {
