@@ -1,3 +1,7 @@
+/**
+ * Module overview: Shared UI primitives used to keep controls and presentation consistent across pages.
+ */
+
 import type { ReactNode } from 'react'
 import { cx } from '../lib/cx'
 import type { DeckSource } from '../types'

@@ -1,3 +1,7 @@
+/**
+ * Module overview: Motion preference control. It lets users enable or reduce interface motion and connects the preference to the application's motion utilities.
+ */
+
 import { t } from '../i18n'
 import { cx } from '../lib/cx'
 import { useMotionState } from '../lib/useMotion'

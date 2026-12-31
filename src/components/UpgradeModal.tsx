@@ -1,3 +1,7 @@
+/**
+ * Module overview: Subscription upgrade modal. It presents plan options and connects user actions to the checkout or upgrade flow.
+ */
+
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { fetchMe, openPortal, startCheckout } from '../lib/accountApi'

@@ -1,3 +1,7 @@
+/**
+ * Module overview: Legal and policy content displayed by the application. Keep wording aligned with the current product terms and privacy practices.
+ */
+
 import type { Locale } from '../types'
 
 export interface LegalSection {
