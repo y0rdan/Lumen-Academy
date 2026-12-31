@@ -5,6 +5,7 @@ function workerEnv(): ApiEnv {
   return {
     LLM_API_KEY: process.env.LLM_API_KEY,
     Open_router_API: process.env.Open_router_API,
+    XAI_API_KEY: process.env.XAI_API_KEY,
     LLM_API_URL: process.env.LLM_API_URL,
     LLM_MODEL: process.env.LLM_MODEL,
     LLM_MODEL_PRO: process.env.LLM_MODEL_PRO,

@@ -5,6 +5,7 @@ import {
   buildGenerationUserPrompt,
   completeChunk,
   completeWithLlm,
+  llmApiKey,
   retryDelayMs,
   selectGenerationModels,
   SYSTEM_PROMPT,
@@ -184,6 +185,23 @@ describe('OpenRouter request and retries', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('calls xAI directly without OpenRouter fields or keys', async () => {
+    const url = 'https://api.x.ai/v1/chat/completions'
+    expect(llmApiKey({ LLM_API_URL: url, Open_router_API: 'sk-or-old' })).toBeUndefined()
+    expect(llmApiKey({ LLM_API_URL: url, Open_router_API: 'xai-new' })).toBe('xai-new')
+    expect(llmApiKey({ LLM_API_URL: url, Open_router_API: 'sk-or-old', XAI_API_KEY: 'xai-k' })).toBe('xai-k')
+
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { reasoning?: unknown; reasoning_effort?: string }
+      expect(body.reasoning_effort).toBe('low')
+      expect(body.reasoning).toBeUndefined()
+      expect(init?.headers).not.toHaveProperty('x-title')
+      return modelResponse(sampleCards)
+    })
+    await completeChunk({ LLM_API_URL: url }, fetchImpl, 'xai-k', { text: SAMPLE_NOTES_EN, language: 'en' }, 'grok-4.3')
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
   it('enables low-effort reasoning for OpenRouter', async () => {

@@ -6,6 +6,7 @@ import type { D1Database } from './store'
 export interface ApiEnv {
   LLM_API_KEY?: string
   Open_router_API?: string
+  XAI_API_KEY?: string
   LLM_API_URL?: string
   LLM_MODEL?: string
   LLM_MODEL_PRO?: string

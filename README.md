@@ -38,9 +38,9 @@ Bindings in `wrangler.toml`:
 | Worker name | `lumen-academy` |
 | `ASSETS` | `./dist` |
 | `DB` | D1 `lumen-db` |
-| `LLM_API_URL` | `https://openrouter.ai/api/v1/chat/completions` |
-| `LLM_MODEL` | `openrouter/free` |
-| `LLM_MODEL_PRO` | Higher-powered OpenRouter model for active or trialing Pro deck creation |
+| `LLM_API_URL` | `https://api.x.ai/v1/chat/completions` |
+| `LLM_MODEL` | `grok-4.3` |
+| `LLM_MODEL_PRO` | `grok-4.7`, for active or trialing Pro deck creation |
 | `APP_ENV` | `production` |
 | `APP_URL` | `https://lumen-academy.yordan-borges.workers.dev` |
 | `ENABLE_PREVIEW_PRO_TOGGLE` | `false` |

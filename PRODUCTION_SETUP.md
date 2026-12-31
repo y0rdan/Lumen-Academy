@@ -18,10 +18,10 @@ Optional local env (never prefix secrets with `VITE_`):
 
 | Variable | Purpose |
 | --- | --- |
-| `LLM_API_KEY` or `Open_router_API` | OpenAI-compatible model key. Either one is enough. |
-| `LLM_API_URL` | Set to `https://openrouter.ai/api/v1/chat/completions`. |
-| `LLM_MODEL` | Set to `openrouter/free`. |
-| `LLM_MODEL_PRO` | Higher-powered OpenRouter model used only for active or trialing Pro members. If it is unset or the Pro request fails, generation falls back to `LLM_MODEL`. |
+| `XAI_API_KEY` | xAI API key. `LLM_API_KEY` also works. |
+| `LLM_API_URL` | Set to `https://api.x.ai/v1/chat/completions`. |
+| `LLM_MODEL` | Set to `grok-4.3`. |
+| `LLM_MODEL_PRO` | Set to `grok-4.7`. Used only for active or trialing Pro members. |
 | `SESSION_SECRET` | Signs session cookies. A dev fallback is used outside production. |
 | `APP_ENV=production` | Requires `SESSION_SECRET`, sets `Secure` cookies, and hides the preview Pro toggle unless `ENABLE_PREVIEW_PRO_TOGGLE=true`. |
 | `ENABLE_PREVIEW_PRO_TOGGLE` | `true` keeps the on-device Pro preview. Production leaves it off unless this is `true`. |
@@ -138,8 +138,7 @@ Current Worker queries expect every table and column above, including `users.pas
 ```bash
 npm run build
 npx wrangler secret put SESSION_SECRET
-npx wrangler secret put LLM_API_KEY
-# or: npx wrangler secret put Open_router_API
+npx wrangler secret put XAI_API_KEY
 npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
 npx wrangler secret put STRIPE_PRICE_ID_PRO_MONTHLY
@@ -149,7 +148,7 @@ npx wrangler secret put EMAIL_FROM
 npx wrangler deploy
 ```
 
-`wrangler.toml` already sets `APP_ENV = "production"`, `APP_URL`, `LLM_MODEL = "openrouter/free"`, and `ENABLE_PREVIEW_PRO_TOGGLE = "false"`. `APP_ENV=production` requires `SESSION_SECRET`. Until Stripe price ids are set, `/api/billing/*` returns 503 and does not charge. Guest decks use `lumen-academy.snapshot.v1`. The session cookie is `lumen-academy_session`.
+`wrangler.toml` already sets `APP_ENV = "production"`, `APP_URL`, `LLM_MODEL = "grok-4.3"`, and `ENABLE_PREVIEW_PRO_TOGGLE = "false"`. `APP_ENV=production` requires `SESSION_SECRET`. Until Stripe price ids are set, `/api/billing/*` returns 503 and does not charge. Guest decks use `lumen-academy.snapshot.v1`. The session cookie is `lumen-academy_session`.
 
 Passwords are PBKDF2-SHA256. New hashes request 600,000 iterations. Deployed Workers still reject counts above 100,000, and the free plan has a 10ms CPU budget, so the hasher falls back to 100,000 and stores the count that actually ran. Existing 100,000 hashes keep working and are re-hashed on the next successful login when the runtime allows a higher count. Apply `migrations/0003_password_iterations.sql` before deploying this change if `users.password_iterations` is still missing.
 
