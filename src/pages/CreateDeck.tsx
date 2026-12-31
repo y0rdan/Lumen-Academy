@@ -352,7 +352,12 @@ export function CreateDeck() {
       ) : null}
 
       <button type="button" className={primaryBtn} onClick={() => void generate()} disabled={busy || extracting}>
-        {busy ? t(app.locale, 'generating') : t(app.locale, 'generate')}
+        {busy ? (
+          <span role="status" className="generation-status">
+            {t(app.locale, 'generating')}
+            <span className="generation-dots" aria-hidden="true"><span /><span /><span /></span>
+          </span>
+        ) : t(app.locale, 'generate')}
       </button>
 
       {draft ? (
