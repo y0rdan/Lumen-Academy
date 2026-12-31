@@ -1,3 +1,7 @@
+/**
+ * Module overview: Root React application component. It assembles application providers, routing, and the top-level page structure.
+ */
+
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { CreateDeck } from './pages/CreateDeck'

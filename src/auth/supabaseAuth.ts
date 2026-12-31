@@ -1,3 +1,7 @@
+/**
+ * Module overview: Supabase authentication adapter. It translates provider sign-in and session operations into the application's shared authentication contract.
+ */
+
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { guestSession, type AuthAdapter } from './types'
 import type { Session } from '../types'

@@ -1,3 +1,7 @@
+/**
+ * Module overview: Authentication provider selection and public exports. It keeps callers independent of the concrete authentication implementation.
+ */
+
 import { GuestAuthAdapter } from './guestAuth'
 import { SupabaseAuthAdapter } from './supabaseAuth'
 import type { AuthAdapter } from './types'

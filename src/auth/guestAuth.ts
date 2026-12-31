@@ -1,3 +1,7 @@
+/**
+ * Module overview: Guest authentication adapter. It provides the limited identity behavior used when a visitor continues without a hosted account.
+ */
+
 import { guestSession, type AuthAdapter } from './types'
 
 export class GuestAuthAdapter implements AuthAdapter {
