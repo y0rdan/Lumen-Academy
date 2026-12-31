@@ -1,3 +1,7 @@
+/**
+ * Module overview: Translated interface strings and locale-specific copy used throughout the application.
+ */
+
 const en = {
   skip: 'Skip to content',
   brand: 'Lumen',

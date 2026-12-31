@@ -1,3 +1,7 @@
+/**
+ * Module overview: API base URL resolution used to direct client requests to the correct application endpoint across environments.
+ */
+
 import { isNativeApp, nativeApiBase } from './native'
 
 export function apiUrl(path: string): string {

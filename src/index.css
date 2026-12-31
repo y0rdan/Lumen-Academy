@@ -1,3 +1,5 @@
+/* Module overview: Global stylesheet defining design tokens, typography, responsive layouts, and shared visual states. */
+
 @import "tailwindcss";
 
 @theme {

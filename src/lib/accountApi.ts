@@ -1,3 +1,7 @@
+/**
+ * Module overview: Client API helpers for account-related requests. These functions centralize endpoint calls and response handling for account operations.
+ */
+
 import { apiFetch } from './apiClient'
 import { rememberNativeSession, writeNativeSessionToken } from './nativeSession'
 import type { PriceId } from './pricing'
