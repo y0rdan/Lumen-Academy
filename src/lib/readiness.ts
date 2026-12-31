@@ -56,7 +56,9 @@ export function calculateReadiness(input: {
       weighted += ratio(attempt.correct, attempt.total) * weight
       weightSum += weight
     })
-    accuracy = clamp((weighted / weightSum) * 100)
+    // The latest attempt counts most so a strong retake is not dragged down by early misses.
+    const latest = attempts[attempts.length - 1]
+    accuracy = clamp(ratio(latest.correct, latest.total) * 100 * 0.6 + (weighted / weightSum) * 100 * 0.4)
   }
 
   const topicTotals = new Map<string, { correct: number; total: number }>()

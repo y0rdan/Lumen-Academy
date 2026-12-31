@@ -21,8 +21,8 @@ describe('readiness score', () => {
       missedOpen: 0,
       missedCleared: 2,
     })
-    expect(result.accuracy).toBeGreaterThan(70)
-    expect(result.accuracy).toBeLessThan(80)
+    expect(result.accuracy).toBeGreaterThan(85)
+    expect(result.accuracy).toBeLessThan(95)
     expect(result.coverage).toBe(100)
     expect(result.weakAreas[0]).toMatchObject({ topic: 'Cells', accuracy: 60 })
   })
@@ -99,5 +99,20 @@ describe('readiness score', () => {
     expect(result.accuracy).toBe(100)
     expect(result.coverage).toBe(100)
     expect(result.weakAreas).toEqual([])
+  })
+
+  it('reaches exam ready with a perfect full exam after early misses', () => {
+    const topics = ['A', 'B']
+    const result = calculateReadiness({
+      examAttempts: [
+        { correct: 2, total: 5, createdAt: '2026-01-01T00:00:00Z', topicStats: [{ topic: 'A', correct: 1, total: 3 }] },
+        { correct: 5, total: 5, createdAt: '2026-01-02T00:00:00Z', topicStats: [{ topic: 'A', correct: 3, total: 3 }, { topic: 'B', correct: 2, total: 2 }] },
+      ],
+      bankTopics: topics,
+      missedOpen: 0,
+      missedCleared: 2,
+    })
+    expect(result.score).toBeGreaterThanOrEqual(90)
+    expect(result.status).toBe('exam_ready')
   })
 })

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { openMissCount } from '../lib/missed'
 import { t, type MessageKey } from '../i18n'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
@@ -30,7 +31,7 @@ export function PickSet({ kind }: { kind: 'exam' | 'guide' | 'cards' }) {
               examAttempts: (app.progress.examAttempts ?? []).filter((attempt) => attempt.deckId === deck.id),
               quizAttempts: app.progress.quizAttempts.filter((attempt) => attempt.deckId === deck.id),
               bankTopics: [...new Set(pack.examQuestions.map((question) => question.topic))],
-              missedOpen: (app.progress.missed ?? []).filter((item) => item.deckId === deck.id).length,
+              missedOpen: openMissCount(app.progress.missed ?? [], deck.id, pack.examQuestions),
               missedCleared: (app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length,
             })
             const attempted = (app.progress.examAttempts ?? []).some((attempt) => attempt.deckId === deck.id)

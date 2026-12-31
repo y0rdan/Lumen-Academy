@@ -326,9 +326,23 @@ function filler(language: Locale, topic: string, index: number): string {
   return bank[index % bank.length]
 }
 
+/** Drops questions whose prompt or correct answer repeats an earlier one, so small decks never ask the same thing twice. */
+export function dedupeExamQuestions(questions: ExamQuestion[]): ExamQuestion[] {
+  const out: ExamQuestion[] = []
+  const answers = new Set<string>()
+  for (const question of questions) {
+    const answer = question.choices.find((choice) => choice.id === question.correctChoiceId)?.text.trim().toLowerCase() ?? ''
+    if (out.some((existing) => existing.id === question.id || isNearDuplicate(existing.prompt, question.prompt))) continue
+    if (answer && answers.has(answer)) continue
+    if (answer) answers.add(answer)
+    out.push(question)
+  }
+  return out
+}
+
 export function buildExamQuestions(facts: Fact[], language: Locale): ExamQuestion[] {
   const answers = [...new Set(facts.map((fact) => collapse(fact.answer)).filter((answer) => answer.length >= 2))]
-  return facts.slice(0, MAX_QUESTIONS).map((fact) => {
+  const built = facts.slice(0, MAX_QUESTIONS).map((fact) => {
     const answer = clip(fact.answer, 280)
     const pool = answers.filter((item) => item.toLowerCase() !== answer.toLowerCase()).map((item) => clip(item, 280))
     const distractors = seededShuffle(pool, fact.prompt).filter((item, index, list) => list.indexOf(item) === index)
@@ -358,6 +372,7 @@ export function buildExamQuestions(facts: Fact[], language: Locale): ExamQuestio
       topic: clip(fact.topic || coreTopic(language), 80),
     }
   })
+  return dedupeExamQuestions(built)
 }
 
 export function buildStudyPack(options: { text: string; language: Locale; title?: string; cards?: PackCard[]; cert?: string }): StudyPack {
@@ -414,7 +429,7 @@ export function preferExam(model: ExamQuestion[] | undefined, local: ExamQuestio
   const valid = mergeExamQuestions([(model ?? []).filter(isExamQuestion)])
   if (valid.length >= 3) return valid.slice(0, MAX_QUESTIONS)
   const merged = [...valid]
-  for (const question of local) {
+  for (const question of dedupeExamQuestions(local)) {
     if (!isExamQuestion(question) || merged.some((existing) => isNearDuplicate(existing.prompt, question.prompt))) continue
     merged.push(question)
     if (merged.length >= MAX_QUESTIONS) break

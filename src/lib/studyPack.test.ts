@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_NOTES_EN, SAMPLE_NOTES_ES } from '../data/samples'
 import { buildGeneration, generateFromText } from './generate'
-import { buildStudyPack, mergeExamQuestions, mergeStudyGuides, readModelExtras } from './studyPack'
+import { buildStudyPack, dedupeExamQuestions, mergeExamQuestions, mergeStudyGuides, readModelExtras } from './studyPack'
 
 const formulaNotes = `Cellular respiration
 
@@ -239,5 +239,20 @@ describe('local study guide and exam extractor', () => {
     if (result.ok) return
     expect(result.error).toBe('disabled')
     expect(result).not.toHaveProperty('cards')
+  })
+})
+
+describe('exam question dedupe', () => {
+  it('never repeats a question in small decks', () => {
+    const pack = buildStudyPack({
+      text: 'Firewall: filters network traffic.\nFirewall: filters network traffic.\nMFA: needs two factors.',
+      language: 'en',
+      cards: [{ front: 'What is a firewall?', back: 'filters network traffic.', explanation: '' }],
+    })
+    const prompts = pack.examQuestions.map((q) => q.prompt.toLowerCase())
+    expect(new Set(prompts).size).toBe(prompts.length)
+    const answers = pack.examQuestions.map((q) => q.choices.find((c) => c.id === q.correctChoiceId)?.text.toLowerCase())
+    expect(new Set(answers).size).toBe(answers.length)
+    expect(dedupeExamQuestions([...pack.examQuestions, ...pack.examQuestions])).toHaveLength(pack.examQuestions.length)
   })
 })

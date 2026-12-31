@@ -116,3 +116,13 @@ export function advanceDrillQueue(queue: readonly DrillItem[], currentKey: strin
   const insertAt = Math.min(Math.max(1, gap), rest.length)
   return [...rest.slice(0, insertAt), current, ...rest.slice(insertAt)]
 }
+
+/** Open misses that still belong to a question in the deck's current bank; stale ones must not hold readiness back. */
+export function openMissCount(
+  missed: readonly MissedQuestion[],
+  deckId: string,
+  bank: readonly { id: string }[],
+): number {
+  const ids = new Set(bank.map((question) => question.id))
+  return missed.filter((item) => item.deckId === deckId && ids.has(item.questionId)).length
+}
