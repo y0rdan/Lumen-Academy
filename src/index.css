@@ -227,7 +227,7 @@ select {
 .dashboard-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .arc-metric {
@@ -235,7 +235,7 @@ select {
   border: 1px solid var(--color-line);
   border-radius: 1.125rem;
   background: var(--color-card);
-  padding: 0.75rem 0.65rem 0.65rem;
+  padding: 0.75rem 0.35rem 0.65rem;
   text-align: center;
 }
 
@@ -252,7 +252,7 @@ select {
 .arc-metric-gauge {
   position: relative;
   width: 100%;
-  max-width: 160px;
+  max-width: 180px;
   margin: -0.15rem auto -0.25rem;
 }
 
