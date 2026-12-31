@@ -153,11 +153,29 @@ const sampleCards = {
 }
 
 describe('OpenRouter request and retries', () => {
-  it('disables reasoning effort for OpenRouter requests', async () => {
+  it('accepts a provider response that takes longer than 45 seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchImpl = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+        setTimeout(() => resolve(modelResponse(sampleCards)), 46_000)
+      }))
+      const pending = completeChunk({ LLM_API_KEY: 'k' }, fetchImpl, 'k', { text: SAMPLE_NOTES_EN, language: 'en' }, 'test-model')
+      await vi.advanceTimersByTimeAsync(46_000)
+      expect((await pending)?.cards).toHaveLength(3)
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('enables low-effort reasoning for OpenRouter', async () => {
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const payload = JSON.parse(String(init?.body)) as { reasoning?: { enabled?: boolean; effort?: string } }
-      expect(payload.reasoning).toEqual({ effort: 'none' })
-      expect(payload.reasoning?.enabled).toBeUndefined()
+      if (payload.reasoning?.effort === 'none') {
+        return Response.json({ error: { message: 'Reasoning is mandatory for this endpoint and cannot be disabled.' } }, { status: 400 })
+      }
+      expect(payload.reasoning).toEqual({ effort: 'low' })
       return modelResponse(sampleCards)
     })
     const result = await completeWithLlm(
@@ -167,6 +185,7 @@ describe('OpenRouter request and retries', () => {
       { sleep: async () => undefined },
     )
     expect(result.draft?.cards.length).toBeGreaterThanOrEqual(3)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 
   it('retries a length finish by asking for fewer items', async () => {

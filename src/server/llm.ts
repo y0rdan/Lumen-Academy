@@ -13,9 +13,8 @@ import { buildStudyPack, mergeExamQuestions, readModelExtras } from '../lib/stud
 import type { Locale } from '../types'
 import type { ApiEnv } from './guards'
 
-// Faster provider time budgets keep the UI responsive while retries remain bounded.
-export const CALL_TIMEOUT_MS = 45_000
-export const TOTAL_BUDGET_MS = 120_000
+export const CALL_TIMEOUT_MS = 100_000
+export const TOTAL_BUDGET_MS = 240_000
 export const GENERATION_PROMPT_VERSION = 'lumen-gen-v5'
 const OUTPUT_TOKENS = MAX_OUTPUT_TOKENS
 const MIN_RETRY_MS = 400
@@ -250,7 +249,6 @@ async function callOnce(
     ask?: ChunkAsk
   },
   dropFormat: boolean,
-  dropReasoning: boolean,
   timeoutMs: number,
   model: string,
 ): Promise<LlmCallResult> {
@@ -281,8 +279,8 @@ async function callOnce(
     body.response_format = { type: 'json_object' }
   }
 
-  if (url.includes('openrouter.ai') && !dropReasoning) {
-    body.reasoning = { effort: 'none' }
+  if (url.includes('openrouter.ai')) {
+    body.reasoning = { effort: 'low' }
   }
 
   try {
@@ -408,7 +406,6 @@ export async function completeChunk(
   const random = runtime.random ?? Math.random
   const deadline = runtime.deadline ?? now() + TOTAL_BUDGET_MS
   let dropFormat = false
-  let dropReasoning = false
   let fewer = false
   const baseAsk = input.ask ?? chunkAsk(1)
 
@@ -441,7 +438,6 @@ export async function completeChunk(
       key,
       { ...input, ask },
       dropFormat,
-      dropReasoning,
       Math.min(CALL_TIMEOUT_MS, Math.max(MIN_RETRY_MS, deadline - now())),
       model,
     )
@@ -465,12 +461,10 @@ export async function completeChunk(
       result.status >= 500 ||
       result.status === 0 ||
       result.status === 200 ||
-      ((result.status === 400 || result.status === 404) && (!dropFormat || !dropReasoning))
+      ((result.status === 400 || result.status === 404) && !dropFormat)
 
     if ((result.status === 400 || result.status === 404) && !dropFormat) {
       dropFormat = true
-    } else if ((result.status === 400 || result.status === 404) && !dropReasoning) {
-      dropReasoning = true
     }
 
     if (!retryable) return null
