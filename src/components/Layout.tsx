@@ -280,6 +280,14 @@ export function Layout() {
             <Icon name="create" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navCreate')}</span>
           </NavLink>
+          <NavLink to="/review" className="mobile-bottom-item">
+            <Icon name="cards" className="mobile-bottom-icon" />
+            <span>{t(app.locale, 'navFlashcards')}</span>
+          </NavLink>
+          <NavLink to="/exam" className="mobile-bottom-item">
+            <Icon name="exam" className="mobile-bottom-icon" />
+            <span>{t(app.locale, 'navExam')}</span>
+          </NavLink>
           {app.session.mode === 'account' ? (
             <NavLink to="/profile" className="mobile-bottom-item">
               <Icon name="profile" className="mobile-bottom-icon" />
@@ -291,14 +299,6 @@ export function Layout() {
               <span>{t(app.locale, 'signIn')}</span>
             </button>
           )}
-          <NavLink to="/review" className="mobile-bottom-item">
-            <Icon name="cards" className="mobile-bottom-icon" />
-            <span>{t(app.locale, 'navFlashcards')}</span>
-          </NavLink>
-          <NavLink to="/exam" className="mobile-bottom-item">
-            <Icon name="exam" className="mobile-bottom-icon" />
-            <span>{t(app.locale, 'navExam')}</span>
-          </NavLink>
         </nav>
 
         {menuOpen ? (
