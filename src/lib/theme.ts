@@ -17,8 +17,9 @@ export function readStoredTheme(): Theme | null {
   }
 }
 
+/** Lumen ships light by default; dark is an explicit choice. */
 export function systemTheme(): Theme {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return 'light'
 }
 
 export function currentTheme(): Theme {
@@ -40,13 +41,6 @@ export function applyTheme(theme: Theme): void {
 
 export function initTheme(): void {
   applyTheme(readStoredTheme() ?? systemTheme())
-  if (typeof window === 'undefined') return
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (!readStoredTheme()) {
-      applyTheme(systemTheme())
-      window.dispatchEvent(new Event(THEME_EVENT))
-    }
-  })
 }
 
 export function setTheme(theme: Theme): void {

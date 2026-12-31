@@ -41,6 +41,11 @@ describe('theme', () => {
     expect(meta['theme-color']).not.toBe('#fff')
   })
 
+  it('defaults to light even when the system prefers dark', () => {
+    stubBrowser(true)
+    expect(currentTheme()).toBe('light')
+  })
+
   it('persists an explicit choice and ignores invalid stored values', () => {
     const { store } = stubBrowser(false)
     setTheme('dark')

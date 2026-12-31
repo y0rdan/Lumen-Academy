@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MotionToggle } from '../components/MotionToggle'
 import { fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
 import { t } from '../i18n'
 import { fetchMe, openPortal, updateAccount, type AccountUser } from '../lib/accountApi'
@@ -52,6 +53,9 @@ export function Profile() {
               </button>
             ) : null}
           </div>
+        </section>
+        <section className="notebook profile-card">
+          <MotionToggle />
         </section>
       </div>
     )
@@ -170,6 +174,10 @@ export function Profile() {
             {busy ? t(app.locale, 'authWorking') : t(app.locale, 'profileSave')}
           </button>
         </div>
+      </section>
+
+      <section className="notebook profile-card">
+        <MotionToggle />
       </section>
 
       <p className="profile-legal">

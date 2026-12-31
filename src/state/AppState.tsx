@@ -104,6 +104,8 @@ function applyBrowserLanguage(snapshot: Snapshot): Snapshot {
 function hydrate(snapshot: Snapshot): Snapshot {
   return {
     ...snapshot,
+    // The sample deck only lives on the demo page, never in a user's library.
+    decks: snapshot.decks.filter((deck) => deck.source !== 'starter'),
     progress: {
       ...snapshot.progress,
       examAttempts: snapshot.progress.examAttempts ?? [],
