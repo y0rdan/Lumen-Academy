@@ -1,3 +1,7 @@
+/**
+ * Module overview: Shared authentication interfaces and user/session types used by all authentication adapters.
+ */
+
 import type { Session } from '../types'
 
 export interface AuthAdapter {

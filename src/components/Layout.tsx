@@ -1,3 +1,7 @@
+/**
+ * Module overview: Shared application shell. It provides global navigation, responsive layout, and common page-level UI structure.
+ */
+
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { t, type MessageKey } from '../i18n'

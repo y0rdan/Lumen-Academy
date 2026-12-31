@@ -1,3 +1,7 @@
+/**
+ * Module overview: Sign-in and account-access modal. It coordinates the user-facing authentication flow and validation feedback.
+ */
+
 import { useEffect, useId, useState } from 'react'
 import { confirmReset, deleteAccount, exportAccount, requestReset, signIn, signUp } from '../lib/accountApi'
 import { t, type MessageKey } from '../i18n'

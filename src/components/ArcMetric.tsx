@@ -1,3 +1,7 @@
+/**
+ * Module overview: Reusable dashboard metric visualization. It renders a compact visual indicator from the metric values supplied by the dashboard.
+ */
+
 import { useEffect, useRef, useState } from 'react'
 import { clampPercent, dialBand } from '../lib/motion'
 import { useMotionState } from '../lib/useMotion'
