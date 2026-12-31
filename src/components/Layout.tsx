@@ -280,7 +280,7 @@ export function Layout() {
             <Icon name="create" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navCreate')}</span>
           </NavLink>
-          <NavLink to="/review" className="mobile-bottom-item">
+          <NavLink to="/flashcards" className="mobile-bottom-item">
             <Icon name="cards" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navFlashcards')}</span>
           </NavLink>

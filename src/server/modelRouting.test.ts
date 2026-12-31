@@ -5,12 +5,12 @@ import { handleApi } from './handler'
 import { selectGenerationModels } from './llm'
 import { MemoryStore } from './store'
 
-const STANDARD_MODEL = 'x-ai/grok-4.3'
-const PRO_MODEL = 'x-ai/grok-4.7'
+const STANDARD_MODEL = 'grok-4.3'
+const PRO_MODEL = 'grok-4.7'
 
 const modelEnv = {
   LLM_API_KEY: 'test-key',
-  LLM_API_URL: 'https://openrouter.ai/api/v1/chat/completions',
+  LLM_API_URL: 'https://api.x.ai/v1/chat/completions',
   LLM_MODEL: STANDARD_MODEL,
   LLM_MODEL_PRO: PRO_MODEL,
 }
@@ -77,10 +77,10 @@ async function signedInUser(store: MemoryStore, email: string) {
 }
 
 describe('Pro model routing', () => {
-  it('configures a higher-powered OpenRouter model for Pro without changing the standard model', () => {
+  it('configures a higher-powered xAI model for Pro without changing the standard model', () => {
     expect(wranglerConfig).toContain(`LLM_MODEL = "${STANDARD_MODEL}"`)
     expect(wranglerConfig).toContain(`LLM_MODEL_PRO = "${PRO_MODEL}"`)
-    expect(wranglerConfig).toContain('LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"')
+    expect(wranglerConfig).toContain('LLM_API_URL = "https://api.x.ai/v1/chat/completions"')
   })
 
   it('selects the Pro model only for a verified Pro plan when LLM_MODEL_PRO is set', () => {
