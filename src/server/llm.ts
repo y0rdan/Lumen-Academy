@@ -13,9 +13,10 @@ import { buildStudyPack, mergeExamQuestions, readModelExtras } from '../lib/stud
 import type { Locale } from '../types'
 import type { ApiEnv } from './guards'
 
-export const CALL_TIMEOUT_MS = 100_000
-export const TOTAL_BUDGET_MS = 240_000
-export const GENERATION_PROMPT_VERSION = 'lumen-gen-v4'
+// Faster provider time budgets keep the UI responsive while retries remain bounded.
+export const CALL_TIMEOUT_MS = 45_000
+export const TOTAL_BUDGET_MS = 120_000
+export const GENERATION_PROMPT_VERSION = 'lumen-gen-v5'
 const OUTPUT_TOKENS = MAX_OUTPUT_TOKENS
 const MIN_RETRY_MS = 400
 
