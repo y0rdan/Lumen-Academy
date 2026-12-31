@@ -232,9 +232,9 @@ export function Dashboard() {
               <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/70 px-4 py-5">
                 <h3 className="font-display text-xl">{t(app.locale, 'emptyTitle')}</h3>
                 <p className="mt-1 max-w-md text-sm text-muted">{t(app.locale, 'emptyBody')}</p>
-                <button type="button" className={cx(secondaryBtn, 'mt-3')} onClick={() => void app.resetDemo()}>
-                  {t(app.locale, 'restore')}
-                </button>
+                <Link to="/demo" className={cx(secondaryBtn, 'mt-3')}>
+                  {t(app.locale, 'demoEmptyOpen')}
+                </Link>
               </div>
             ) : (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">

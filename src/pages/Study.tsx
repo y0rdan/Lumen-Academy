@@ -18,7 +18,7 @@ interface StudyItem {
 const grades: Array<{ grade: Grade; key: MessageKey; className: string; shortcut: string }> = [
   { grade: 'again', key: 'rateAgain', className: 'bg-rose text-ember-deep', shortcut: '1' },
   { grade: 'hard', key: 'rateHard', className: 'bg-gold-soft text-ink', shortcut: '2' },
-  { grade: 'good', key: 'rateGood', className: 'bg-pine text-white', shortcut: '3' },
+  { grade: 'good', key: 'rateGood', className: 'bg-pine text-on-pine', shortcut: '3' },
   { grade: 'easy', key: 'rateEasy', className: 'bg-ink text-card', shortcut: '4' },
 ]
 

@@ -13,9 +13,11 @@ import { isNativeApp } from './lib/native'
 import { initNativeShell } from './native'
 import { AppProvider } from './state/AppState'
 import { initKeyboardAvoidance } from './lib/keyboard'
+import { initTheme } from './lib/theme'
 import './index.css'
 
 applyMotionDocumentState()
+initTheme()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   window.addEventListener('load', () => {

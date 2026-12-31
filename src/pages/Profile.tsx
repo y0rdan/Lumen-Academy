@@ -42,9 +42,16 @@ export function Profile() {
         </header>
         <section className="notebook profile-card">
           <p className="text-sm leading-relaxed text-muted">{t(app.locale, 'authIntro')}</p>
-          <button type="button" className={`${primaryBtn} btn-block mt-6 sm:w-auto`} onClick={() => app.openAuth('signin')}>
-            {t(app.locale, 'signIn')}
-          </button>
+          <div className="profile-actions mt-6">
+            <button type="button" className={`${primaryBtn} btn-block sm:w-auto`} onClick={() => app.openAuth('signin')}>
+              {t(app.locale, 'signIn')}
+            </button>
+            {!isNativeApp() ? (
+              <button type="button" className={`${secondaryBtn} btn-block sm:w-auto`} data-testid="profile-upgrade" onClick={() => app.openUpgrade()}>
+                {t(app.locale, 'profileUpgrade')}
+              </button>
+            ) : null}
+          </div>
         </section>
       </div>
     )
@@ -136,7 +143,7 @@ export function Profile() {
         {nativeBilling ? (
           <p className="mt-3 text-sm leading-relaxed text-muted">{t(app.locale, 'nativeBillingHint')}</p>
         ) : (
-          <button type="button" className={`${primaryBtn} btn-block mt-6 sm:w-auto`} onClick={() => void manageBilling()} disabled={busy}>
+          <button type="button" className={`${primaryBtn} btn-block mt-6 sm:w-auto`} data-testid={isPro ? 'profile-manage-billing' : 'profile-upgrade'} onClick={() => void manageBilling()} disabled={busy}>
             {isPro ? t(app.locale, 'profileManageBilling') : t(app.locale, 'profileUpgrade')}
           </button>
         )}

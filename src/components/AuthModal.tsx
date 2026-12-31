@@ -124,7 +124,7 @@ export function AuthModal() {
     view === 'signup' ? t(app.locale, 'createAccount') : view === 'forgot' ? t(app.locale, 'forgotPassword') : view === 'reset' ? t(app.locale, 'resetPassword') : view === 'account' ? t(app.locale, 'account') : t(app.locale, 'signIn')
 
   return (
-    <div className="modal-scrim fixed z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={app.closeAuth}>
+    <div className="modal-scrim fixed z-50 flex items-end justify-center bg-black/55 sm:items-center" onClick={app.closeAuth}>
       <div
         role="dialog"
         aria-modal="true"

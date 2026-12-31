@@ -1,5 +1,4 @@
-import { createSeed } from '../data/samples'
-import { todayISO } from '../lib/dates'
+import { createSeed, isLegacySeed } from '../data/samples'
 import { assertCanAdd } from '../lib/limits'
 import type { Card, Deck, Progress, QuizAttempt, Settings, Snapshot } from '../types'
 import type { StudyRepository } from './types'
@@ -43,14 +42,15 @@ export class LocalStorageRepository implements StudyRepository {
         if (raw) {
           const parsed: unknown = JSON.parse(raw)
           if (isSnapshot(parsed)) {
-            this.snap = parsed
-            return structuredClone(parsed)
+            this.snap = isLegacySeed(parsed) ? { ...createSeed(), settings: parsed.settings } : parsed
+            if (this.snap !== parsed) this.persist()
+            return structuredClone(this.snap)
           }
         }
       } catch {
         // Corrupt storage falls through to a fresh starter snapshot.
       }
-      this.snap = createSeed(todayISO())
+      this.snap = createSeed()
       this.persist()
       return structuredClone(this.snap)
     })

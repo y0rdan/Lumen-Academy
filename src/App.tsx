@@ -6,6 +6,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { CreateDeck } from './pages/CreateDeck'
 import { Dashboard } from './pages/Dashboard'
+import { Demo } from './pages/Demo'
 import { DeckDetail } from './pages/DeckDetail'
 import { ExamReadiness } from './pages/ExamReadiness'
 import { ExamSimulator } from './pages/ExamSimulator'
@@ -23,6 +24,7 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="demo" element={<Demo />} />
         <Route path="profile" element={<Profile />} />
         <Route path="create" element={<CreateDeck />} />
         <Route path="exam" element={<PickSet kind="exam" />} />

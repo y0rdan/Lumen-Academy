@@ -11,6 +11,7 @@ import { isNativeApp } from '../lib/native'
 import { useApp } from '../state/AppState'
 import { AuthModal } from './AuthModal'
 import { MotionToggle } from './MotionToggle'
+import { ThemeToggle } from './ThemeToggle'
 import { UpgradeModal } from './UpgradeModal'
 import { FlameIcon, Logo } from './ui'
 
@@ -42,6 +43,7 @@ function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: str
 
 function pageKey(pathname: string): MessageKey {
   if (pathname.startsWith('/profile')) return 'navProfile'
+  if (pathname.startsWith('/demo')) return 'navDemo'
   if (pathname.startsWith('/create')) return 'navCreate'
   if (pathname === '/exam' || pathname.endsWith('/exam')) return 'navExam'
   if (pathname === '/guide' || pathname.endsWith('/guide')) return 'navGuide'
@@ -259,15 +261,21 @@ export function Layout() {
       </aside>
 
       <div className="min-w-0">
-        <header className="site-header sticky top-0 z-30 border-b border-line/80 bg-paper/90 backdrop-blur-md lg:hidden">
+        <header className="site-header sticky top-0 z-30 border-b border-line/80 bg-paper/90 backdrop-blur-md" data-testid="top-bar">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-40 focus:rounded-full focus:bg-card focus:px-3 focus:py-2">
             {t(app.locale, 'skip')}
           </a>
           <div className="flex min-h-14 items-center gap-2 px-3 py-2">
-            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full" aria-label="Lumen">
+            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full lg:hidden" aria-label="Lumen">
               <Logo />
               <span className="wordmark text-lg">Lumen</span>
             </NavLink>
+            <div className="ml-auto flex items-center gap-2">
+              <NavLink to="/demo" className="btn btn-secondary btn-compact" data-testid="demo-button">
+                {t(app.locale, 'navDemo')}
+              </NavLink>
+              <ThemeToggle />
+            </div>
           </div>
         </header>
 

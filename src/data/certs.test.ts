@@ -9,7 +9,7 @@ import sql0003 from '../../migrations/0003_password_iterations.sql?raw'
 import sql0004 from '../../migrations/0004_deck_cert.sql?raw'
 
 const sql = [sql0001, sql0002, sql0003, sql0004].join('\n')
-import { createSeed, SAMPLE_NOTES_EN } from './samples'
+import { createDemoSnapshot, createSeed, isLegacySeed, SAMPLE_NOTES_EN } from './samples'
 import { CERTIFICATIONS, certFromDeckName, normalizeCert, officialDomains, resolveCert } from './certs'
 import { readinessForCert } from '../lib/certBoard'
 import { generateFromText } from '../lib/generate'
@@ -76,13 +76,19 @@ describe('certification catalog', () => {
   })
 
   it('scores readiness for the sample Security+ deck and leaves other exams at zero', () => {
-    const snap = createSeed('2026-12-18')
+    const snap = createDemoSnapshot('2026-12-18')
     expect(snap.decks).toHaveLength(1)
     expect(snap.decks[0]?.cert).toBe('SY0-701')
     expect(snap.decks.some((deck) => /cellular|revoluci/i.test(deck.title))).toBe(false)
     const score = readinessForCert('SY0-701', snap.decks, snap.progress)
     expect(score).toBeGreaterThan(0)
     expect(readinessForCert('CISSP', snap.decks, snap.progress)).toBe(0)
+  })
+
+  it('starts new users with no decks and recognizes the old seeded dashboard', () => {
+    expect(createSeed().decks).toHaveLength(0)
+    expect(isLegacySeed(createSeed())).toBe(false)
+    expect(isLegacySeed(createDemoSnapshot('2026-12-18'))).toBe(true)
   })
 
   it('creates the cert column in the fresh-database migration', () => {

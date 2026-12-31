@@ -18,6 +18,56 @@
   --color-gold: #e8b23a;
   --color-gold-soft: #fff1cc;
   --color-rose: #f8e6e1;
+  --color-on-pine: #ffffff;
+}
+
+:root {
+  --btn-primary: #c4452d;
+  --btn-primary-hover: #9d3320;
+  --on-primary: #ffffff;
+  --glow-a: rgba(196, 69, 45, 0.16);
+  --glow-b: rgba(23, 96, 72, 0.13);
+  --dot: rgba(34, 30, 24, 0.05);
+  --hover-tint: rgba(34, 30, 24, 0.06);
+  --edge: rgba(34, 30, 24, 0.08);
+  --edge-light: rgba(255, 255, 255, 0.75);
+  --shadow-ink: rgba(34, 30, 24, 0.65);
+  --selection: #f3c2b6;
+  --band-low: #c4452d;
+  --band-mid: #c9922a;
+  --band-high: #176048;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #15120d;
+  --color-paper-deep: #26211a;
+  --color-card: #1f1b14;
+  --color-ink: #f2eadb;
+  --color-muted: #bcb09c;
+  --color-line: #3a3226;
+  --color-ember: #f0795f;
+  --color-ember-deep: #f7a592;
+  --color-pine: #52c79d;
+  --color-pine-soft: #153328;
+  --color-gold: #eec05a;
+  --color-gold-soft: #3a2f12;
+  --color-rose: #3b1c16;
+  --color-on-pine: #07241a;
+  --btn-primary: #d4523a;
+  --btn-primary-hover: #e0654d;
+  --on-primary: #1a0c08;
+  --glow-a: rgba(240, 121, 95, 0.1);
+  --glow-b: rgba(82, 199, 157, 0.08);
+  --dot: rgba(242, 234, 219, 0.04);
+  --hover-tint: rgba(242, 234, 219, 0.08);
+  --edge: rgba(242, 234, 219, 0.1);
+  --edge-light: rgba(242, 234, 219, 0.05);
+  --shadow-ink: rgba(0, 0, 0, 0.8);
+  --selection: #6b3326;
+  --band-low: #f0795f;
+  --band-mid: #eec05a;
+  --band-high: #52c79d;
 }
 
 html {
@@ -43,8 +93,8 @@ body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background:
-    radial-gradient(920px 420px at 100% -12%, rgba(196, 69, 45, 0.16), transparent 56%),
-    radial-gradient(720px 380px at -12% -8%, rgba(23, 96, 72, 0.13), transparent 52%),
+    radial-gradient(920px 420px at 100% -12%, var(--glow-a), transparent 56%),
+    radial-gradient(720px 380px at -12% -8%, var(--glow-b), transparent 52%),
     var(--color-paper);
 }
 
@@ -54,7 +104,7 @@ body::before {
   position: fixed;
   inset: 0;
   opacity: 0.28;
-  background-image: radial-gradient(rgba(34, 30, 24, 0.05) 0.7px, transparent 0.7px);
+  background-image: radial-gradient(var(--dot) 0.7px, transparent 0.7px);
   background-size: 4px 4px;
 }
 
@@ -111,7 +161,7 @@ html.native-ios select {
   padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
   border-top: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-card) 96%, transparent);
-  box-shadow: 0 -8px 24px rgba(34, 30, 24, 0.1);
+  box-shadow: 0 -8px 24px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
   backdrop-filter: blur(16px);
 }
 
@@ -307,15 +357,15 @@ select {
 }
 
 .arc-metric-band-low .arc-metric-progress {
-  stroke: #c4452d;
+  stroke: var(--band-low);
 }
 
 .arc-metric-band-mid .arc-metric-progress {
-  stroke: #c9922a;
+  stroke: var(--band-mid);
 }
 
 .arc-metric-band-high .arc-metric-progress {
-  stroke: #176048;
+  stroke: var(--band-high);
 }
 
 html.lumen-dial-colors .arc-metric-progress {
@@ -466,12 +516,12 @@ html.lumen-dial-colors .arc-metric-progress {
 }
 
 .btn-primary {
-  background: var(--color-ember);
-  color: #fff;
+  background: var(--btn-primary);
+  color: var(--on-primary);
 }
 
 .btn-primary:hover {
-  background: var(--color-ember-deep);
+  background: var(--btn-primary-hover);
 }
 
 .btn-secondary {
@@ -499,7 +549,7 @@ html.lumen-dial-colors .arc-metric-progress {
 }
 
 .btn-ghost:hover {
-  background: rgba(34, 30, 24, 0.06);
+  background: var(--hover-tint);
 }
 
 .btn-block {
@@ -602,7 +652,7 @@ html.lumen-dial-colors .arc-metric-progress {
 }
 
 ::selection {
-  background: #f3c2b6;
+  background: var(--selection);
 }
 
 :focus-visible {
@@ -676,10 +726,10 @@ html.lumen-dial-colors .arc-metric-progress {
   position: relative;
   overflow: hidden;
   background: var(--color-card);
-  border: 1px solid rgba(34, 30, 24, 0.08);
+  border: 1px solid var(--edge);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    0 24px 50px -32px rgba(34, 30, 24, 0.65);
+    inset 0 1px 0 var(--edge-light),
+    0 24px 50px -32px var(--shadow-ink);
 }
 
 .flashcard-back.notebook {
@@ -970,13 +1020,13 @@ html.keyboard-open .modal-scrim {
 
   html.lumen-motion .dashboard-mode:hover {
     transform: translateY(-3px);
-    box-shadow: 0 12px 24px -20px rgba(34, 30, 24, 0.45);
+    box-shadow: 0 12px 24px -20px color-mix(in srgb, var(--shadow-ink) 70%, transparent);
   }
 
   html.lumen-motion .arc-metric:hover,
   html.lumen-motion .deck-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 16px 30px -22px rgba(34, 30, 24, 0.5);
+    box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--shadow-ink) 77%, transparent);
   }
 
   html.lumen-motion .btn:hover:not(:disabled) {
@@ -997,5 +1047,37 @@ html.keyboard-open .modal-scrim {
 
   html.lumen-motion .qod-feedback {
     animation: qod-feedback-in 280ms ease both;
+  }
+}
+
+.theme-toggle {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+}
+
+.demo-card {
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.demo-card:hover {
+  border-color: var(--color-ember);
+}
+
+.demo-picked {
+  border-color: var(--color-ember);
+  background: var(--color-rose);
+}
+
+.demo-step {
+  scroll-margin-top: 4.5rem;
+}
+
+@media (min-width: 640px) {
+  .profile-actions {
+    grid-auto-flow: column;
+    justify-content: start;
   }
 }

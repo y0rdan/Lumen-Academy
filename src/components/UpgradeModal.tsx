@@ -104,7 +104,7 @@ export function UpgradeModal() {
   }
 
   return (
-    <div className="modal-scrim fixed z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={closeUpgrade}>
+    <div className="modal-scrim fixed z-50 flex items-end justify-center bg-black/55 sm:items-center" onClick={closeUpgrade}>
       <div
         role="dialog"
         aria-modal="true"
@@ -144,7 +144,7 @@ export function UpgradeModal() {
                   <span className="font-semibold">
                     {item.name}
                     {item.badge ? (
-                      <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold">
+                      <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#221e18]">
                         {item.badge}
                       </span>
                     ) : null}

@@ -412,7 +412,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const resetDemo = async () => {
     const repo = repoRef.current
     if (!repo) return
-    const fresh = hydrate(createSeed(todayISO()))
+    const fresh = hydrate(createSeed())
     commit(fresh)
     await repo.replaceAll(fresh)
   }

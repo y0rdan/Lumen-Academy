@@ -18,6 +18,12 @@ Respiración celular: Las células descomponen glucosa para liberar energía uti
 El ATP es una fuente de energía disponible para las células.
 ¿Dónde ocurre la fotosíntesis?
 En los cloroplastos de las células vegetales.`
+export const DEMO_NOTES = `CIA triad: Confidentiality, integrity, and availability.
+Phishing: A social engineering attack that tricks a user into revealing credentials.
+Firewall - A control that filters traffic between networks based on policy.
+Least privilege: Users receive only the access their role requires.
+What is MFA?
+Using two or more factors to prove identity.`
 function card(
   id: string,
   front: string,
@@ -166,7 +172,7 @@ const securityGuide: StudyGuide = {
     },
   ],
 }
-function securityDeck(today: string): Deck {
+export function createSampleDeck(today: string): Deck {
   const later = { interval: 6, repetitions: 2, ease: 2.6, dueIn: 4 }
   return {
     id: 'starter-security-plus',
@@ -192,7 +198,8 @@ function securityDeck(today: string): Deck {
     studyGuide: securityGuide,
   }
 }
-export function createSeed(today: string): Snapshot {
+/** Progress and deck shown only on the demo page. New accounts start empty. */
+export function createDemoSnapshot(today: string): Snapshot {
   const yesterday = addDays(today, -1)
   return {
     settings: { language: 'en', plan: 'free' },
@@ -237,6 +244,37 @@ export function createSeed(today: string): Snapshot {
       missed: [],
       masteredIds: [],
     },
-    decks: [securityDeck(today)],
+    decks: [createSampleDeck(today)],
   }
+}
+
+export function createSeed(): Snapshot {
+  return {
+    settings: { language: 'en', plan: 'free' },
+    progress: {
+      streak: 0,
+      lastStudyDate: null,
+      reviewsTotal: 0,
+      againCount: 0,
+      hardCount: 0,
+      goodCount: 0,
+      easyCount: 0,
+      quizAttempts: [],
+      examAttempts: [],
+      missed: [],
+      masteredIds: [],
+    },
+    decks: [],
+  }
+}
+
+/** True when a stored snapshot is the untouched demo content that older versions seeded on first run. */
+export function isLegacySeed(snap: Snapshot): boolean {
+  return (
+    snap.decks.length === 1 &&
+    snap.decks[0]?.id === 'starter-security-plus' &&
+    snap.progress.reviewsTotal === 24 &&
+    snap.progress.quizAttempts.every((attempt) => attempt.id.startsWith('seed-')) &&
+    (snap.progress.examAttempts ?? []).every((attempt) => attempt.id.startsWith('seed-'))
+  )
 }
