@@ -1,3 +1,7 @@
+/**
+ * Module overview: Text and content chunking helpers used to split large source material into manageable units for processing.
+ */
+
 export interface ChunkCard {
   front: string
   back: string

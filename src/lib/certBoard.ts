@@ -1,3 +1,7 @@
+/**
+ * Module overview: Certification board helpers that organize and expose certification choices or progress data to the interface.
+ */
+
 import { certByCode } from '../data/certs'
 import { ensurePack } from './studyPack'
 import { calculateReadiness } from './readiness'

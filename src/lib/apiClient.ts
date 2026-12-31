@@ -1,3 +1,7 @@
+/**
+ * Module overview: Low-level API client helpers for sending requests to the application backend and interpreting responses.
+ */
+
 import { apiUrl } from './apiBase'
 import { isNativeApp } from './native'
 import { readNativeSessionToken } from './nativeSession'

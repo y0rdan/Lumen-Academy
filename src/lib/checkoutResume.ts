@@ -1,3 +1,7 @@
+/**
+ * Module overview: Checkout resume helpers that restore the intended subscription action after a user returns from the payment flow.
+ */
+
 import type { Plan } from '../types'
 import { isPriceId, type PriceId } from './pricing'
 
