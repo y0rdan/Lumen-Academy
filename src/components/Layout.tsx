@@ -280,17 +280,17 @@ export function Layout() {
             <Icon name="create" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navCreate')}</span>
           </NavLink>
-          <button
-            type="button"
-            className="mobile-bottom-item mobile-bottom-menu-trigger"
-            aria-label={t(app.locale, 'navLabel')}
-            aria-expanded={menuOpen}
-            aria-controls="site-menu"
-            onClick={() => setMenuOpen(true)}
-          >
-            <Icon name={menuOpen ? "close" : "menu"} className="mobile-bottom-icon" />
-            <span>{t(app.locale, 'navLabel')}</span>
-          </button>
+          {app.session.mode === 'account' ? (
+            <NavLink to="/profile" className="mobile-bottom-item">
+              <Icon name="profile" className="mobile-bottom-icon" />
+              <span>{t(app.locale, 'navProfile')}</span>
+            </NavLink>
+          ) : (
+            <button type="button" className="mobile-bottom-item" onClick={() => app.openAuth('signin')}>
+              <Icon name="profile" className="mobile-bottom-icon" />
+              <span>{t(app.locale, 'signIn')}</span>
+            </button>
+          )}
           <NavLink to="/review" className="mobile-bottom-item">
             <Icon name="cards" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navFlashcards')}</span>
