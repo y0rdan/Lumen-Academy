@@ -1,3 +1,7 @@
+/**
+ * Module overview: Internationalization entry points and locale helpers used to select and access translated messages.
+ */
+
 import { messages, type MessageKey } from './messages'
 import type { Locale } from '../types'
 

@@ -1,3 +1,7 @@
+/**
+ * Module overview: Certification catalog and metadata consumed by certification selection, study planning, and exam experiences.
+ */
+
 import type { Locale } from '../types'
 export interface ExamDomain {
   name: string
