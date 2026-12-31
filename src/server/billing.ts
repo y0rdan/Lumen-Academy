@@ -1,3 +1,10 @@
+/**
+ * Purpose: Billing and subscription lifecycle: processes billing events, maintains subscription state, and derives Pro entitlement from trusted billing records.
+ *
+ * Keep authorization and subscription decisions in the trusted server layer.
+ * Client input must not override server-verified account entitlements.
+ */
+
 import type { PriceId } from '../lib/pricing'
 import { isPriceId } from '../lib/pricing'
 import type { ApiEnv } from './guards'

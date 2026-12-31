@@ -1,3 +1,10 @@
+/**
+ * Purpose: HTTP API entry point: routes requests, validates payloads, enforces authentication and quotas, resolves the user's plan, and coordinates generation.
+ *
+ * Keep authorization and subscription decisions in the trusted server layer.
+ * Client input must not override server-verified account entitlements.
+ */
+
 import { buildGeneration, type GenerateInput, type LlmDraft } from '../lib/generate'
 import { FREE_MONTHLY_GENERATIONS, PRO_MONTHLY_GENERATIONS } from '../lib/pricing'
 import { FREE_INPUT_CAP, PRO_INPUT_CAP } from '../lib/pricing'

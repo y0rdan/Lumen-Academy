@@ -1,3 +1,10 @@
+/**
+ * Purpose: AI provider integration: selects the plan-specific model, builds prompts, calls the provider, and validates and combines model output.
+ *
+ * Keep authorization and subscription decisions in the trusted server layer.
+ * Client input must not override server-verified account entitlements.
+ */
+
 import { certPromptBlock, deckNamePromptBlock, resolveCert, sanitizeDeckName } from '../data/certs'
 import { interleaveCards, MERGED_CARD_CAP, selectSourceChunks } from '../lib/chunks'
 import type { GeneratedCard, LlmDraft } from '../lib/generate'
