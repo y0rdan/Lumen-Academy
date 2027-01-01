@@ -194,10 +194,11 @@ export function Layout() {
 
   if (!app.ready) {
     return (
-      <div className="grid min-h-screen place-items-center px-6">
+      <div className="loading-screen grid min-h-screen place-items-center px-6">
         <div className="text-center">
-          <Logo className="mx-auto h-12 w-12" />
+          <Logo className="loading-mark mx-auto h-12 w-12" />
           <p className="wordmark mt-4 text-3xl">Lumen</p>
+          {!app.error ? <div className="loading-shimmer mx-auto mt-4 h-2 w-36 rounded-full" aria-hidden="true" /> : null}
           <p className="mt-2 text-sm text-muted">{app.error ? t(app.locale, 'loadError') : t(app.locale, 'loading')}</p>
           {app.error ? (
             <button type="button" className="mt-4 text-sm font-semibold text-ember" onClick={app.reload}>
@@ -311,7 +312,7 @@ export function Layout() {
 
         {menuOpen ? (
           <div className="fixed inset-0 z-40 lg:hidden">
-            <button type="button" tabIndex={-1} className="absolute inset-0 bg-black/55" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
+            <button type="button" tabIndex={-1} className="nav-scrim absolute inset-0 bg-black/55" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
             <div
               ref={menuRef}
               id="site-menu"

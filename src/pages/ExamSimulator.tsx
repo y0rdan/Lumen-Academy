@@ -11,6 +11,7 @@ import { dedupeExamQuestions, ensurePack } from '../lib/studyPack'
 import { useRevealActionScroll, useScrollQuestionToStart } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { ExamMode, ExamQuestion } from '../types'
+import { CountUp } from '../components/CountUp'
 
 const letters = ['A', 'B', 'C', 'D']
 
@@ -230,22 +231,22 @@ export function ExamSimulator() {
       <div ref={reviewRef} data-testid="exam-review" className="space-y-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{mode === 'timed' ? t(app.locale, 'modeTimed') : t(app.locale, 'modePractice')}</p>
         <h1 className="display">{phase === 'done' ? t(app.locale, 'examDone') : t(app.locale, 'examReviewTitle')}</h1>
-        <section className="grid grid-cols-3 gap-2 rounded-3xl border border-line bg-card p-3 text-center">
+        <section className="motion-stagger grid grid-cols-3 gap-2 rounded-3xl border border-line bg-card p-3 text-center">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'examScore')}</p>
-            <p className="mt-1 font-display text-3xl">{percent}%</p>
+            <p className="mt-1 font-display text-3xl"><CountUp value={percent} suffix="%" /></p>
           </div>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'correct')}</p>
-            <p className="mt-1 font-display text-3xl text-pine">{correct}</p>
+            <p className="mt-1 font-display text-3xl text-pine"><CountUp value={correct} /></p>
           </div>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'incorrect')}</p>
-            <p className="mt-1 font-display text-3xl text-ember">{answers.length - correct}</p>
+            <p className="mt-1 font-display text-3xl text-ember"><CountUp value={answers.length - correct} /></p>
           </div>
         </section>
         {phase === 'done' ? <ReadinessPanel result={readiness} locale={app.locale} attempted /> : null}
-        <ol className="space-y-3">
+        <ol className="motion-stagger space-y-3">
           {order.map((question, questionIndex) => {
             const answer = answers.find((item) => item.questionId === question.id)
             const correctChoice = question.choices.find((choice) => choice.id === question.correctChoiceId)
@@ -309,7 +310,7 @@ export function ExamSimulator() {
         )}
       </div>
       <h1 className="card-face-text mt-5">{question.prompt}</h1>
-      <div className="mt-5 grid gap-3">
+      <div className="motion-stagger mt-5 grid gap-3">
         {question.choices.map((choice, choiceIndex) => {
           const isCorrect = choice.id === question.correctChoiceId
           const isPicked = choice.id === picked
@@ -322,8 +323,8 @@ export function ExamSimulator() {
               className={cx(
                 'choice',
                 !revealed && 'hover:border-ink',
-                revealed && isCorrect && 'border-pine bg-pine-soft',
-                revealed && isPicked && !isCorrect && 'border-ember bg-rose',
+                revealed && isCorrect && 'choice-correct border-pine bg-pine-soft',
+                revealed && isPicked && !isCorrect && 'choice-wrong border-ember bg-rose',
               )}
             >
               <span className="mt-0.5 font-semibold">{letters[choiceIndex]}</span>
@@ -333,7 +334,7 @@ export function ExamSimulator() {
         })}
       </div>
       {revealed ? (
-        <div className="mt-4 rounded-2xl bg-card p-4" role="status">
+        <div className="answer-feedback mt-4 rounded-2xl bg-card p-4" role="status">
           <p className="font-semibold">{picked === question.correctChoiceId ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
           <button
@@ -370,13 +371,13 @@ export function ReadinessPanel({ result, locale, attempted }: { result: Readines
     <section data-testid="readiness-score" className="rounded-[1.75rem] border border-line bg-card p-5">
       <p className="eyebrow">{t(locale, 'readinessTitle')}</p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
-        <p className="font-mono text-6xl leading-none text-primary">{attempted ? `${result.score}%` : '—'}</p>
+        <p className="font-mono text-6xl leading-none text-primary">{attempted ? <CountUp value={result.score} suffix="%" /> : '—'}</p>
         <p className={cx('rounded-full px-3 py-1 text-sm font-semibold', result.status === 'exam_ready' ? 'bg-pine-soft text-pine' : result.status === 'getting_close' ? 'bg-gold-soft text-ink' : 'bg-rose text-ember-deep')}>
           {t(locale, readinessKey(result.status))}
         </p>
       </div>
       <p className="mt-2 text-sm text-muted">{attempted ? t(locale, 'readinessHint') : t(locale, 'noAttempts')}</p>
-      <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
+      <dl className="motion-stagger mt-4 grid grid-cols-3 gap-2 text-sm">
         {[
           [t(locale, 'accuracyLabel'), result.accuracy],
           [t(locale, 'coverageLabel'), result.coverage],
@@ -384,7 +385,7 @@ export function ReadinessPanel({ result, locale, attempted }: { result: Readines
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-2xl bg-paper px-3 py-2">
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
-            <dd className="mt-1 font-mono text-2xl">{value}%</dd>
+            <dd className="mt-1 font-mono text-2xl"><CountUp value={Number(value)} suffix="%" /></dd>
           </div>
         ))}
       </dl>

@@ -229,7 +229,7 @@ export function Dashboard() {
               <Link to="/create" className={inkBtn}>{t(app.locale, 'newDeck')}</Link>
             </div>
             {app.decks.length === 0 ? (
-              <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/70 px-4 py-5">
+              <div className="empty-state mt-3 rounded-2xl border border-dashed border-line bg-card/70 px-4 py-5">
                 <h3 className="font-display text-xl">{t(app.locale, 'emptyTitle')}</h3>
                 <p className="mt-1 max-w-md text-sm text-muted">{t(app.locale, 'emptyBody')}</p>
                 <Link to="/demo" className={cx(secondaryBtn, 'mt-3')}>
@@ -237,7 +237,7 @@ export function Dashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="motion-stagger mt-3 grid gap-3 sm:grid-cols-2">
                 {app.decks.slice(0, 4).map((deck) => (
                   <DeckCard key={deck.id} deck={deck} today={today} />
                 ))}
