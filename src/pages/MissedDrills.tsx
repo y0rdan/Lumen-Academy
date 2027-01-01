@@ -69,7 +69,7 @@ export function MissedDrills() {
       <h1 className="display">{t(app.locale, 'drillsTitle')}</h1>
       <p className="text-sm font-semibold">{t(app.locale, 'missedBadge', { count: app.progress.missed?.length ?? 0 })}</p>
       {done || !item ? (
-        <div className="rounded-3xl border border-dashed border-line bg-card px-5 py-8">
+        <div className="empty-state rounded-3xl border border-dashed border-line bg-card px-5 py-8">
           <p className="text-sm leading-relaxed text-muted">{t(app.locale, 'drillsEmpty')}</p>
           <Link to="/exam" className="btn btn-primary mt-4">{t(app.locale, 'openExam')}</Link>
         </div>
@@ -78,7 +78,7 @@ export function MissedDrills() {
           <p className="text-sm text-muted">{t(app.locale, 'drillsLeft', { count: queue.length })} · {item.deckTitle}</p>
           <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">{item.fromMiss ? t(app.locale, 'fromMiss') : t(app.locale, 'weakDrill')} · {item.question.topic}</p>
           <h2 className="card-face-text mt-3">{item.question.prompt}</h2>
-          <div className="mt-4 grid gap-3">
+          <div className="motion-stagger mt-4 grid gap-3">
             {item.question.choices.map((choice, index) => {
               const revealed = picked !== null
               const isCorrect = choice.id === item.question.correctChoiceId
@@ -90,8 +90,8 @@ export function MissedDrills() {
                   onClick={() => answer(choice.id)}
                   className={cx(
                     'choice',
-                    revealed && isCorrect && 'border-pine bg-pine-soft',
-                    revealed && choice.id === picked && !isCorrect && 'border-ember bg-rose',
+                    revealed && isCorrect && 'choice-correct border-pine bg-pine-soft',
+                    revealed && choice.id === picked && !isCorrect && 'choice-wrong border-ember bg-rose',
                   )}
                 >
                   <span className="font-semibold">{letters[index]}</span>
@@ -101,7 +101,7 @@ export function MissedDrills() {
             })}
           </div>
           {note ? (
-            <div className="mt-4 rounded-2xl bg-card p-4" role="status">
+            <div className="answer-feedback mt-4 rounded-2xl bg-card p-4" role="status">
               <p className="font-semibold">{note === 'correct' ? t(app.locale, 'drillCorrect') : t(app.locale, 'drillAgain')}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">{item.question.explanation}</p>
               <button

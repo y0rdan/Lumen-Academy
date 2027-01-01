@@ -2,8 +2,8 @@
  * Module overview: Reusable dashboard metric visualization. It renders a compact visual indicator from the metric values supplied by the dashboard.
  */
 
-import { useEffect, useRef, useState } from 'react'
 import { clampPercent, dialBand } from '../lib/motion'
+import { useCountUp } from '../lib/useCountUp'
 import { useMotionState } from '../lib/useMotion'
 
 const TICKS = Array.from({ length: 11 }, (_, index) => {
@@ -15,35 +15,6 @@ const TICKS = Array.from({ length: 11 }, (_, index) => {
     y2: 78 + 65 * Math.sin(angle),
   }
 })
-
-function useDialFill(target: number, animate: boolean): number {
-  const clamped = clampPercent(target)
-  const [shown, setShown] = useState(() => (animate ? 0 : clamped))
-  const shownRef = useRef(shown)
-  shownRef.current = shown
-
-  useEffect(() => {
-    if (!animate) {
-      setShown(clamped)
-      return
-    }
-    const from = shownRef.current
-    if (from === clamped) return
-    const started = performance.now()
-    const duration = 980
-    let frame = 0
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - started) / duration)
-      const eased = 1 - (1 - progress) ** 3
-      setShown(Math.round(from + (clamped - from) * eased))
-      if (progress < 1) frame = window.requestAnimationFrame(tick)
-    }
-    frame = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(frame)
-  }, [animate, clamped])
-
-  return shown
-}
 
 export function ArcMetric({
   label,
@@ -58,7 +29,7 @@ export function ArcMetric({
 }) {
   const motion = useMotionState()
   const target = clampPercent(value)
-  const shown = useDialFill(target, motion.motionEnabled)
+  const shown = useCountUp(target, motion.motionEnabled)
   const band = dialBand(shown)
   const className = motion.colorsEnabled
     ? `arc-metric arc-metric-band-${band}`

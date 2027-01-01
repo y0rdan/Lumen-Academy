@@ -19,12 +19,12 @@ export function PickSet({ kind }: { kind: 'exam' | 'guide' | 'cards' }) {
       <h1 className="display">{t(app.locale, copy[kind].title)}</h1>
       <p className="max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, copy[kind].body)}</p>
       {app.decks.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-line bg-card px-5 py-8">
+        <div className="empty-state rounded-3xl border border-dashed border-line bg-card px-5 py-8">
           <p className="text-sm text-muted">{t(app.locale, 'setsEmptyExam')}</p>
           <Link to="/create" className="btn btn-primary mt-4">{t(app.locale, 'heroCta')}</Link>
         </div>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="motion-stagger grid gap-3">
           {app.decks.map((deck) => {
             const pack = ensurePack(deck)
             const readiness = calculateReadiness({
@@ -37,7 +37,7 @@ export function PickSet({ kind }: { kind: 'exam' | 'guide' | 'cards' }) {
             const attempted = (app.progress.examAttempts ?? []).some((attempt) => attempt.deckId === deck.id)
             return (
               <li key={deck.id}>
-                <Link to={href(deck.id)} className="flex min-h-11 flex-col gap-1 rounded-3xl border border-line bg-card px-4 py-4 hover:border-ink">
+                <Link to={href(deck.id)} className="pick-card flex min-h-11 flex-col gap-1 rounded-3xl border border-line bg-card px-4 py-4 hover:border-ink">
                   <span className="font-display text-2xl leading-tight">{deck.title}</span>
                   <span className="text-sm text-muted">
                     {kind === 'guide'

@@ -164,7 +164,10 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
   if (!queue || queue.length === 0) {
     return (
       <Shell>
-        <p className="text-muted">{t(app.locale, 'loading')}</p>
+        <div className="empty-state">
+          <div className="loading-shimmer mb-3 h-2 w-36 rounded-full" aria-hidden="true" />
+          <p className="text-muted">{t(app.locale, 'loading')}</p>
+        </div>
       </Shell>
     )
   }
@@ -175,7 +178,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'sessionDone')}</p>
         <h1 className="display mt-3">{t(app.locale, 'sessionDone')}</h1>
         <p className="mt-3 max-w-md text-muted">{t(app.locale, 'sessionBody')}</p>
-        <ul className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <ul className="motion-stagger mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <li className="rounded-2xl bg-rose px-3 py-3">{t(app.locale, 'againCount', { count: counts.again })}</li>
           <li className="rounded-2xl bg-gold-soft px-3 py-3">{t(app.locale, 'hardCount', { count: counts.hard })}</li>
           <li className="rounded-2xl bg-pine-soft px-3 py-3">{t(app.locale, 'goodCount', { count: counts.good })}</li>
@@ -206,7 +209,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
           {mode === 'review' ? t(app.locale, 'fromDeck', { name: item.deckTitle }) : item.deckTitle}
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={index + 1} aria-valuemax={queue.length} aria-valuemin={1}>
-          <div className="h-full rounded-full bg-ember" style={{ width: `${progress}%` }} />
+          <div className="progress-fill h-full rounded-full bg-ember" style={{ width: `${progress}%` }} />
         </div>
 
         <div className="flip-scene mx-auto mt-5 w-full max-w-xl" aria-live="polite">
@@ -232,7 +235,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         </div>
 
         {flipped ? (
-          <div ref={ratesRef} data-testid="flashcard-rates" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div ref={ratesRef} data-testid="flashcard-rates" className="flashcard-rates mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {grades.map((itemGrade) => (
               <button
                 key={itemGrade.grade}
@@ -251,7 +254,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
           </button>
         )}
         {flipped && item.card.explanation ? (
-          <p className="mt-4 rounded-2xl bg-paper/80 p-3 text-sm leading-relaxed text-muted">{item.card.explanation}</p>
+          <p className="answer-feedback mt-4 rounded-2xl bg-paper/80 p-3 text-sm leading-relaxed text-muted">{item.card.explanation}</p>
         ) : null}
         <p className="mt-3 text-sm text-muted" aria-live="polite">
           {last

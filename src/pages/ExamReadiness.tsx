@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
 import { useApp } from '../state/AppState'
+import { CountUp } from '../components/CountUp'
 
 export function ExamReadiness() {
   const app = useApp()
@@ -23,7 +24,7 @@ export function ExamReadiness() {
 
   if (attempted.length === 0) {
     return (
-      <div data-testid="readiness" className="space-y-4">
+      <div data-testid="readiness" className="empty-state space-y-4">
         <h1 className="display">{t(app.locale, 'readinessPageTitle')}</h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'readinessEmpty')}</p>
         <Link to="/review" className="btn btn-primary">{t(app.locale, 'readinessStart')}</Link>
@@ -36,9 +37,12 @@ export function ExamReadiness() {
       <h1 className="display">{t(app.locale, 'readinessPageTitle')}</h1>
       <section className="rounded-3xl border border-line bg-card p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(app.locale, 'readinessOverall')}</p>
-        <p className="mt-2 font-display text-5xl">{overall}%</p>
+        <p className="mt-2 font-display text-5xl"><CountUp value={overall} suffix="%" /></p>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+          <div className="progress-fill h-full rounded-full bg-pine" style={{ width: `${overall}%` }} />
+        </div>
       </section>
-      <ul className="space-y-3">
+      <ul className="motion-stagger space-y-3">
         {rows.map(({ deck, result }) => {
           const strong = result.weakAreas.length === 0 && result.score >= 70
           return (

@@ -63,18 +63,18 @@ export function StudyGuidePage() {
         </button>
       </div>
       <p className="text-sm text-muted">{t(app.locale, 'sectionCount', { count: visible.length })}</p>
-      {visible.length === 0 ? <p className="rounded-2xl bg-card px-4 py-3 text-sm">{t(app.locale, 'guideEmpty')}</p> : null}
-      <div className="space-y-3">
+      {visible.length === 0 ? <p className="empty-state rounded-2xl bg-card px-4 py-3 text-sm">{t(app.locale, 'guideEmpty')}</p> : null}
+      <div className="motion-stagger space-y-3">
         {visible.map((section) => {
           const expanded = openIds.includes(section.id)
           return (
-            <section key={section.id} className="overflow-hidden rounded-3xl border border-line bg-card">
+            <section key={section.id} className="guide-section overflow-hidden rounded-3xl border border-line bg-card">
               <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left" aria-expanded={expanded} onClick={() => toggle(section.id)}>
                 <span className="font-display text-2xl leading-tight">{section.title}</span>
                 <span className="text-sm font-semibold text-muted">{expanded ? '–' : '+'}</span>
               </button>
               {expanded ? (
-                <div className="space-y-4 border-t border-line px-4 py-4">
+                <div className="answer-feedback space-y-4 border-t border-line px-4 py-4">
                   <div>
                     <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ember">{t(app.locale, 'keyNotes')}</h3>
                     <ul className="mt-2 space-y-2 text-sm leading-relaxed">

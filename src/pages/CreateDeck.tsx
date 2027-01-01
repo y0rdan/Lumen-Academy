@@ -232,7 +232,7 @@ export function CreateDeck() {
       ) : null}
       <p className="text-sm text-muted">{t(app.locale, 'languageNote')}</p>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="motion-stagger grid gap-3 sm:grid-cols-3">
         {(
           [
             ['notes', 'tabNotes', 'tabNotesHint'],
@@ -248,7 +248,7 @@ export function CreateDeck() {
               setError(null)
             }}
             className={cx(
-              'rounded-3xl border px-4 py-4 text-left',
+              'source-card rounded-3xl border px-4 py-4 text-left',
               tab === id ? 'border-ember bg-card shadow-sm' : 'border-line bg-card/60',
             )}
           >
@@ -294,8 +294,8 @@ export function CreateDeck() {
       {tab === 'file' ? (
         <div
           className={cx(
-            'rounded-[1.75rem] border border-dashed px-5 py-8 text-center',
-            dragging ? 'border-ember bg-rose' : 'border-line bg-card/70',
+            'drop-zone rounded-[1.75rem] border border-dashed px-5 py-8 text-center',
+            dragging ? 'is-dragging border-ember bg-rose' : 'border-line bg-card/70',
           )}
           onDragOver={(event) => {
             event.preventDefault()
@@ -344,7 +344,7 @@ export function CreateDeck() {
       ) : null}
 
       {error ? (
-        <div role="alert" className="rounded-2xl bg-rose px-4 py-3 text-sm font-medium text-ember-deep">
+        <div role="alert" className="banner banner-error">
           <p>{t(app.locale, error)}</p>
           {errorDetail ? <p className="mt-2 text-xs font-normal">{t(app.locale, 'serverDetail')}: {errorDetail}</p> : null}
           {errorDetail ? <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => void generate()} disabled={busy || extracting}>{t(app.locale, 'retry')}</button> : null}
@@ -361,7 +361,7 @@ export function CreateDeck() {
       </button>
 
       {draft ? (
-        <section id="preview" className="scroll-mt-24 space-y-4">
+        <section id="preview" className="scroll-mt-24 space-y-4 motion-stagger">
           <div>
             <h2 className="font-display text-3xl">{t(app.locale, 'previewTitle')}</h2>
             <p className="mt-1 text-sm text-muted">{t(app.locale, 'previewBody')}</p>
@@ -388,7 +388,7 @@ export function CreateDeck() {
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
             />
           </Field>
-          <ol className="space-y-4">
+          <ol className="motion-stagger space-y-4">
             {draft.cards.map((card, index) => (
               <li key={card.key} className="rounded-3xl border border-line bg-card p-4">
                 <div className="mb-3 flex items-center justify-between">

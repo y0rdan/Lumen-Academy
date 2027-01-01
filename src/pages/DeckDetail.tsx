@@ -6,6 +6,7 @@ import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { t } from '../i18n'
 import { isDue, todayISO } from '../lib/dates'
 import { latestQuiz } from '../lib/stats'
+import { CountUp } from '../components/CountUp'
 import { isAllowedYoutubeUrl } from '../lib/youtube'
 import { useApp } from '../state/AppState'
 
@@ -46,8 +47,8 @@ export function DeckDetail() {
       <Link to="/" className="text-sm font-semibold text-muted">
         ← {t(app.locale, 'backLink')}
       </Link>
-      {saved ? <p className="rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'savedBanner')}</p> : null}
-      {deck.demo ? <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'demoNote')}</p> : null}
+      {saved ? <p className="banner banner-ok">{t(app.locale, 'savedBanner')}</p> : null}
+      {deck.demo ? <p className="banner banner-warn">{t(app.locale, 'demoNote')}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Pill className="bg-card">{deck.language === 'es' ? 'ES' : 'EN'}</Pill>
         <Pill className="bg-paper-deep">{t(app.locale, sourceKey(deck.source))}</Pill>
@@ -71,7 +72,7 @@ export function DeckDetail() {
         {due === 0 ? t(app.locale, 'noneDue') : t(app.locale, 'dueCount', { count: due })}
       </p>
       <p className="font-mono text-sm font-semibold">
-        {readiness.score}% · {t(app.locale, readinessKey(readiness.status))}
+        <CountUp value={readiness.score} suffix="%" /> · {t(app.locale, readinessKey(readiness.status))}
         {' · '}
         {t(app.locale, 'questionsCount', { count: pack.examQuestions.length })}
       </p>
@@ -87,7 +88,7 @@ export function DeckDetail() {
       </div>
       <section>
         <h2 className="font-display text-2xl">{t(app.locale, 'cardsHeading')}</h2>
-        <ol className="mt-3 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
+        <ol className="motion-stagger mt-3 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
           {deck.cards.map((card, index) => (
             <li key={card.id} className="grid gap-2 px-4 py-4 sm:grid-cols-[auto_1fr_auto] sm:items-start">
               <span className="font-display text-lg text-muted">{String(index + 1).padStart(2, '0')}</span>

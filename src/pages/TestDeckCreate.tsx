@@ -84,7 +84,7 @@ cert: sources.find((deck) => deck.id === selected[0])?.cert ?? '',
     <div data-testid="test-deck" className="mx-auto max-w-xl space-y-5">
       <h1 className="display">{t(app.locale, 'testTitle')}</h1>
       <p className="text-sm leading-relaxed text-muted">{t(app.locale, 'testBody')}</p>
-      <fieldset className="space-y-2">
+      <fieldset className="motion-stagger space-y-2">
         <legend className="text-sm font-semibold">{t(app.locale, 'testSources')}</legend>
         {sources.map((deck) => (
           <label key={deck.id} className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-card px-3">

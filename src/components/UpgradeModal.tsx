@@ -123,7 +123,7 @@ export function UpgradeModal() {
             {t(locale, 'close')}
           </button>
         </div>
-        {nativeBilling ? null : <div className="mt-4 space-y-2" role="listbox" aria-label={t(locale, 'pricingTitle')}>
+        {nativeBilling ? null : <div className="motion-stagger mt-4 space-y-2" role="listbox" aria-label={t(locale, 'pricingTitle')}>
           {priceCards(locale).map((item) => {
             const active = selected === item.id
             return (
@@ -134,7 +134,7 @@ export function UpgradeModal() {
                 aria-selected={active}
                 data-testid={`modal-price-${item.id}`}
                 className={cx(
-                  'w-full rounded-2xl border px-3 py-2.5 text-left',
+                  'pick-card w-full rounded-2xl border px-3 py-2.5 text-left',
                   item.highlight ? 'border-ember bg-rose/50' : 'border-line bg-paper/40',
                   active && 'ring-2 ring-ember',
                 )}

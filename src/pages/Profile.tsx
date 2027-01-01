@@ -36,7 +36,7 @@ export function Profile() {
 
   if (app.session.mode !== 'account') {
     return (
-      <div className="profile-page">
+      <div className="profile-page motion-stagger">
         <header className="profile-hero">
           <p className="profile-kicker">{t(app.locale, 'account')}</p>
           <h1 className="display text-4xl">{t(app.locale, 'profileTitle')}</h1>
@@ -101,7 +101,7 @@ export function Profile() {
   }
 
   return (
-    <div className="profile-page" data-testid="profile-page">
+    <div className="profile-page motion-stagger" data-testid="profile-page">
       <header className="profile-hero">
         <p className="profile-kicker">{t(app.locale, 'account')}</p>
         <h1 className="display text-4xl">{t(app.locale, 'profileTitle')}</h1>

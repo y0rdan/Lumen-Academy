@@ -501,7 +501,7 @@ const en = {
   animationsLabel: 'Animations',
   animationsOn: 'On',
   animationsOff: 'Off',
-  animationsToggle: 'Turn dashboard motion and dial colors on or off',
+  animationsToggle: 'Turn interface motion and dial colors on or off',
   animationsCompactOn: 'On',
   animationsCompactOff: 'Off',
 } as const
@@ -1005,7 +1005,7 @@ const es = {
   animationsLabel: 'Animaciones',
   animationsOn: 'Activadas',
   animationsOff: 'Desactivadas',
-  animationsToggle: 'Activar o desactivar el movimiento del panel y los colores de los indicadores',
+  animationsToggle: 'Activar o desactivar el movimiento de la interfaz y los colores de los indicadores',
   animationsCompactOn: 'Act.',
   animationsCompactOff: 'Inact.',
 } satisfies { [K in keyof typeof en]: string }

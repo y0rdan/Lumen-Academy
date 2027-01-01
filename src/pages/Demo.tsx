@@ -8,6 +8,7 @@ import { todayISO } from '../lib/dates'
 import { isNativeApp } from '../lib/native'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { useApp } from '../state/AppState'
+import { CountUp } from '../components/CountUp'
 import type { Grade } from '../types'
 
 const GRADES: Array<{ grade: Grade; key: MessageKey; className: string }> = [
@@ -76,7 +77,7 @@ export function Demo() {
   const canUpgrade = app.plan !== 'pro' && !isNativeApp()
 
   return (
-    <div data-testid="demo-page" className="demo-page mx-auto max-w-3xl space-y-4 sm:space-y-6">
+    <div data-testid="demo-page" className="demo-page motion-stagger mx-auto max-w-3xl space-y-4 sm:space-y-6">
       <header className="dashboard-hero">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'navDemo')}</p>
         <h2 className="display mt-1 text-3xl sm:text-4xl">{t(app.locale, 'demoTitle')}</h2>
@@ -217,11 +218,11 @@ export function Demo() {
         <div className="rounded-2xl border border-line bg-card p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'demoReadinessSample')}</p>
           <p className="mt-1 flex items-baseline gap-3">
-            <span className="font-display text-4xl" data-testid="demo-readiness-score">{readiness.score}%</span>
+            <span className="font-display text-4xl" data-testid="demo-readiness-score"><CountUp value={readiness.score} suffix="%" /></span>
             <span className="text-sm font-semibold">{t(app.locale, readinessKey(readiness.status))}</span>
           </p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
-            <div className="h-full rounded-full bg-pine" style={{ width: `${readiness.score}%` }} />
+            <div className="progress-fill h-full rounded-full bg-pine" style={{ width: `${readiness.score}%` }} />
           </div>
           {examAttempt ? (
             <ul className="mt-4 space-y-1 text-sm">
